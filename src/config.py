@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     default_model: str = Field(default="gpt-4o", alias="DEFAULT_MODEL")
     max_iterations: int = Field(default=30, alias="MAX_ITERATIONS")
     default_backend: str = Field(default="openai", alias="DEFAULT_BACKEND")
+    vllm_base_url: str = Field(default="http://localhost:8000/v1", alias="VLLM_BASE_URL")
 
     # Folding Configuration
     fold_enabled: bool = Field(default=True, alias="FOLD_ENABLED")

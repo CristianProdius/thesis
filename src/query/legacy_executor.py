@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from src.api.schemas import FoldingStats, QueryRequest
+from src.config import settings as app_settings
 from src.folding import FoldingConfig
 from src.rlm import RLM
 from src.services.query_service import ModelUsage, QueryExecutionResult
@@ -13,28 +14,27 @@ from src.services.query_service import ModelUsage, QueryExecutionResult
 class LegacyRlmQueryExecutor:
     """Compatibility executor that preserves the pre-existing RLM behavior."""
 
-    def __init__(self, rlm_factory: Callable[..., Any] | None = None) -> None:
+    def __init__(
+        self,
+        rlm_factory: Callable[..., Any] | None = None,
+        settings: Any | None = None,
+    ) -> None:
         self._rlm_factory = rlm_factory or RLM
+        self._settings = settings or app_settings
 
     async def execute(
         self,
         request: QueryRequest,
         context: str | dict[str, Any] | list[dict[str, Any]],
     ) -> QueryExecutionResult:
-        backend_kwargs = {
-            "model_name": self._normalize_model_name(request.backend, request.model)
-        }
+        backend_kwargs = self._build_backend_kwargs(request.backend, request.model)
 
         other_backends = None
         other_backend_kwargs = None
         if request.recursive_model:
             other_backends = [request.backend]
             other_backend_kwargs = [
-                {
-                    "model_name": self._normalize_model_name(
-                        request.backend, request.recursive_model
-                    )
-                }
+                self._build_backend_kwargs(request.backend, request.recursive_model)
             ]
 
         fold_config = None
@@ -90,3 +90,10 @@ class LegacyRlmQueryExecutor:
         if backend == "openrouter" or "/" not in model_name:
             return model_name
         return model_name.split("/", 1)[1]
+
+    def _build_backend_kwargs(self, backend: str, model_name: str) -> dict[str, str]:
+        """Build backend kwargs for the legacy path using app configuration."""
+        backend_kwargs = {"model_name": self._normalize_model_name(backend, model_name)}
+        if backend == "vllm":
+            backend_kwargs["base_url"] = self._settings.vllm_base_url
+        return backend_kwargs
