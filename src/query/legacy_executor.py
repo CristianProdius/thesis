@@ -21,13 +21,15 @@ class LegacyRlmQueryExecutor:
         request: QueryRequest,
         context: str | dict[str, Any] | list[dict[str, Any]],
     ) -> QueryExecutionResult:
-        backend_kwargs = {"model_name": request.model}
+        backend_kwargs = {"model_name": self._normalize_model_name(request.model)}
 
         other_backends = None
         other_backend_kwargs = None
         if request.recursive_model:
             other_backends = [request.backend]
-            other_backend_kwargs = [{"model_name": request.recursive_model}]
+            other_backend_kwargs = [
+                {"model_name": self._normalize_model_name(request.recursive_model)}
+            ]
 
         fold_config = None
         if request.fold_enabled:
@@ -76,3 +78,9 @@ class LegacyRlmQueryExecutor:
             usage=usage,
             folding=folding,
         )
+
+    def _normalize_model_name(self, model_name: str) -> str:
+        """Convert DSPy-style provider/model IDs to provider-native model names."""
+        if "/" not in model_name:
+            return model_name
+        return model_name.split("/", 1)[1]
