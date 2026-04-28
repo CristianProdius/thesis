@@ -397,3 +397,24 @@ async def test_legacy_executor_includes_configured_vllm_base_url():
             "base_url": "http://127.0.0.1:8001/v1",
         }
     ]
+
+
+@pytest.mark.asyncio
+async def test_legacy_executor_requires_explicit_vllm_base_url():
+    """Legacy vLLM requests should fail clearly when no base URL is configured."""
+    module = _load_query_module()
+
+    executor = module.LegacyRlmQueryExecutor(
+        rlm_factory=lambda **kwargs: None,
+        settings=SimpleNamespace(vllm_base_url=None),
+    )
+    request = QueryRequest(
+        context="context",
+        query="query",
+        backend="vllm",
+        model="openai/gpt-4o-mini",
+        fold_enabled=False,
+    )
+
+    with pytest.raises(ValueError, match="VLLM_BASE_URL must be set for legacy vllm routing"):
+        await executor.execute(request, request.context)

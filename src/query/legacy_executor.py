@@ -95,5 +95,7 @@ class LegacyRlmQueryExecutor:
         """Build backend kwargs for the legacy path using app configuration."""
         backend_kwargs = {"model_name": self._normalize_model_name(backend, model_name)}
         if backend == "vllm":
+            if not self._settings.vllm_base_url:
+                raise ValueError("VLLM_BASE_URL must be set for legacy vllm routing")
             backend_kwargs["base_url"] = self._settings.vllm_base_url
         return backend_kwargs
