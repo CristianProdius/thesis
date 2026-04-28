@@ -1,0 +1,11 @@
+agent: claude
+prompt_file: PROMPT.md
+max_iterations: 150
+max_runtime: 36000
+verbose: true
+adapters:
+  claude:
+    enabled: true
+    timeout: 600
+    args: ["--model", "opus-4-5"]
+checkpoint_interval: 5
