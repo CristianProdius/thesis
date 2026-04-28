@@ -284,3 +284,54 @@ async def test_legacy_executor_normalizes_provider_prefixed_model_ids():
     instance = created_instances[0]
     assert instance.kwargs["backend_kwargs"] == {"model_name": "gpt-4o-mini"}
     assert instance.kwargs["other_backend_kwargs"] == [{"model_name": "gpt-4o-mini"}]
+
+
+@pytest.mark.asyncio
+async def test_legacy_executor_preserves_provider_prefixed_model_ids_for_openrouter():
+    """OpenRouter legacy requests should keep slash-form model IDs intact."""
+    module = _load_query_module()
+
+    class StubRlmInstance:
+        def __init__(self, **kwargs) -> None:
+            self.kwargs = kwargs
+
+        def completion(self, prompt, root_prompt):
+            return SimpleNamespace(
+                response="legacy-answer",
+                execution_time=0.1,
+                usage_summary=SimpleNamespace(
+                    model_usage_summaries={
+                        "openai/gpt-4o-mini": SimpleNamespace(
+                            total_calls=1,
+                            total_input_tokens=5,
+                            total_output_tokens=2,
+                        )
+                    }
+                ),
+            )
+
+        def get_folding_stats(self):
+            return None
+
+    created_instances: list[StubRlmInstance] = []
+
+    def rlm_factory(**kwargs):
+        instance = StubRlmInstance(**kwargs)
+        created_instances.append(instance)
+        return instance
+
+    executor = module.LegacyRlmQueryExecutor(rlm_factory=rlm_factory)
+    request = QueryRequest(
+        context="context",
+        query="query",
+        backend="openrouter",
+        model="openai/gpt-4o-mini",
+        recursive_model="openai/gpt-4o-mini",
+        fold_enabled=False,
+    )
+
+    await executor.execute(request, request.context)
+
+    instance = created_instances[0]
+    assert instance.kwargs["backend_kwargs"] == {"model_name": "openai/gpt-4o-mini"}
+    assert instance.kwargs["other_backend_kwargs"] == [{"model_name": "openai/gpt-4o-mini"}]

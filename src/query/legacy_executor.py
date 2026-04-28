@@ -21,14 +21,20 @@ class LegacyRlmQueryExecutor:
         request: QueryRequest,
         context: str | dict[str, Any] | list[dict[str, Any]],
     ) -> QueryExecutionResult:
-        backend_kwargs = {"model_name": self._normalize_model_name(request.model)}
+        backend_kwargs = {
+            "model_name": self._normalize_model_name(request.backend, request.model)
+        }
 
         other_backends = None
         other_backend_kwargs = None
         if request.recursive_model:
             other_backends = [request.backend]
             other_backend_kwargs = [
-                {"model_name": self._normalize_model_name(request.recursive_model)}
+                {
+                    "model_name": self._normalize_model_name(
+                        request.backend, request.recursive_model
+                    )
+                }
             ]
 
         fold_config = None
@@ -79,8 +85,8 @@ class LegacyRlmQueryExecutor:
             folding=folding,
         )
 
-    def _normalize_model_name(self, model_name: str) -> str:
-        """Convert DSPy-style provider/model IDs to provider-native model names."""
-        if "/" not in model_name:
+    def _normalize_model_name(self, backend: str, model_name: str) -> str:
+        """Convert DSPy-style IDs only for backends that expect provider-native names."""
+        if backend == "openrouter" or "/" not in model_name:
             return model_name
         return model_name.split("/", 1)[1]
