@@ -8,7 +8,7 @@ from src.api.schemas import (
     QueryResponse,
 )
 from src.memory import MemoryManager, MemoryConfig
-from src.query import DspyQueryExecutor
+from src.query import RoutingQueryExecutor
 from src.services import QueryService
 
 router = APIRouter()
@@ -32,7 +32,7 @@ def get_query_service() -> QueryService:
     global _query_service
     if _query_service is None:
         _query_service = QueryService(
-            executor=DspyQueryExecutor(),
+            executor=RoutingQueryExecutor(),
             memory_manager_factory=get_memory_manager,
         )
     return _query_service

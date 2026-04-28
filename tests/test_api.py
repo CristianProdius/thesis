@@ -7,6 +7,8 @@ from fastapi.testclient import TestClient
 from src.api.routes import get_query_service
 from src.api.schemas import MemoryStats, QueryRequest, QueryResponse, UsageStats
 from src.main import app
+from src.query import RoutingQueryExecutor
+from src.services import ModelUsage, QueryExecutionResult, QueryService
 
 
 class StubQueryService:
@@ -36,6 +38,18 @@ class StubQueryService:
                 memory_context_tokens=7,
             ),
         )
+
+
+class StubExecutor:
+    """Deterministic executor used to exercise the real service boundary."""
+
+    def __init__(self, result: QueryExecutionResult) -> None:
+        self.result = result
+        self.calls: list[dict[str, object]] = []
+
+    async def execute(self, request: QueryRequest, context):
+        self.calls.append({"request": request, "context": context})
+        return self.result
 
 
 def test_health_endpoint():
@@ -128,3 +142,106 @@ def test_query_endpoint_usage_stats_shape():
     usage = response.json()["usage"]["model_usage_summaries"]["openai/gpt-4o-mini"]
     assert set(usage) == {"total_calls", "total_input_tokens", "total_output_tokens"}
     assert all(isinstance(usage[key], int) for key in usage)
+
+
+def test_query_endpoint_routes_folding_requests_through_real_service_boundary():
+    """Fold-enabled requests should reach the legacy side of the routing executor."""
+    client = TestClient(app)
+    dspy_executor = StubExecutor(
+        QueryExecutionResult(
+            result="dspy-answer",
+            execution_time=0.01,
+            usage={
+                "openai/gpt-4o-mini": ModelUsage(
+                    total_calls=1,
+                    total_input_tokens=3,
+                    total_output_tokens=2,
+                )
+            },
+        )
+    )
+    legacy_executor = StubExecutor(
+        QueryExecutionResult(
+            result="legacy-answer",
+            execution_time=0.02,
+            usage={
+                "openai/gpt-4o-mini": ModelUsage(
+                    total_calls=2,
+                    total_input_tokens=20,
+                    total_output_tokens=6,
+                )
+            },
+            folding=None,
+        )
+    )
+    service = QueryService(
+        executor=RoutingQueryExecutor(
+            dspy_executor=dspy_executor,
+            legacy_executor=legacy_executor,
+        )
+    )
+    app.dependency_overrides[get_query_service] = lambda: service
+    try:
+        response = client.post("/api/v1/query", json={
+            "context": "context",
+            "query": "query",
+            "fold_enabled": True,
+        })
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json()["result"] == "legacy-answer"
+    assert len(dspy_executor.calls) == 0
+    assert len(legacy_executor.calls) == 1
+
+
+def test_query_endpoint_routes_simple_requests_through_real_service_boundary():
+    """Simple non-folding requests should stay on the DSPy side of the routing executor."""
+    client = TestClient(app)
+    dspy_executor = StubExecutor(
+        QueryExecutionResult(
+            result="dspy-answer",
+            execution_time=0.01,
+            usage={
+                "openai/gpt-4o-mini": ModelUsage(
+                    total_calls=1,
+                    total_input_tokens=3,
+                    total_output_tokens=2,
+                )
+            },
+        )
+    )
+    legacy_executor = StubExecutor(
+        QueryExecutionResult(
+            result="legacy-answer",
+            execution_time=0.02,
+            usage={
+                "openai/gpt-4o-mini": ModelUsage(
+                    total_calls=2,
+                    total_input_tokens=20,
+                    total_output_tokens=6,
+                )
+            },
+        )
+    )
+    service = QueryService(
+        executor=RoutingQueryExecutor(
+            dspy_executor=dspy_executor,
+            legacy_executor=legacy_executor,
+        )
+    )
+    app.dependency_overrides[get_query_service] = lambda: service
+    try:
+        response = client.post("/api/v1/query", json={
+            "context": "context",
+            "query": "query",
+            "fold_enabled": False,
+        })
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json()["result"] == "dspy-answer"
+    assert len(dspy_executor.calls) == 1
+    assert len(legacy_executor.calls) == 0
