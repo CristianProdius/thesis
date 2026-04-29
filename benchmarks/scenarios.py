@@ -16,6 +16,7 @@ from benchmarks.eval_models import (
     EvalMode,
     EvalResult,
     FoldingRecord,
+    MemoryRecord,
     ScenarioCategory,
     ScenarioDefinition,
     TraceSummary,
@@ -128,6 +129,11 @@ class ScenarioInput:
     user_id: str | None = None
     session_id: str | None = None
     executor_folding_stats: FoldingStats | None = None
+    # Memory fake configuration
+    memory_context: str = "fake memory context"
+    memory_retrieved_count: int = 3
+    memory_context_tokens: int = 120
+    memory_added_count: int = 1
 
 
 @dataclass
@@ -149,7 +155,12 @@ class ScenarioRunner:
                 result=scenario_input.executor_result,
                 folding_stats=scenario_input.executor_folding_stats,
             )
-            memory_service = FakeMemoryService()
+            memory_service = FakeMemoryService(
+                context=scenario_input.memory_context,
+                memories_retrieved=scenario_input.memory_retrieved_count,
+                memory_context_tokens=scenario_input.memory_context_tokens,
+                memories_added=scenario_input.memory_added_count,
+            )
             service = QueryService(
                 executor=executor,
                 memory_service=memory_service,
@@ -178,6 +189,17 @@ class ScenarioRunner:
             trace_steps.append(
                 "Folding disabled — context passed to model at full length"
             )
+        if scenario_input.memory_enabled:
+            scope_parts = []
+            if scenario_input.user_id:
+                scope_parts.append(f"user_id={scenario_input.user_id}")
+            if scenario_input.session_id:
+                scope_parts.append(f"session_id={scenario_input.session_id}")
+            trace_steps.append(
+                f"Memory enabled ({', '.join(scope_parts) or 'no scope'})"
+            )
+        else:
+            trace_steps.append("Memory disabled")
 
         start = time.perf_counter()
         try:
@@ -220,6 +242,32 @@ class ScenarioRunner:
             else:
                 trace_steps.append("No folding stats emitted")
 
+            # Build memory record if present
+            memory = None
+            if response.memory:
+                scope = (
+                    f"user={scenario_input.user_id}"
+                    if scenario_input.user_id
+                    else f"session={scenario_input.session_id}"
+                )
+                memory = MemoryRecord(
+                    memories_retrieved=response.memory.memories_retrieved,
+                    memories_added=response.memory.memories_added,
+                    memory_context_tokens=response.memory.memory_context_tokens,
+                    scope=scope,
+                )
+                trace_steps.append(
+                    f"Memory stats: {response.memory.memories_retrieved} retrieved, "
+                    f"{response.memory.memories_added} added, "
+                    f"{response.memory.memory_context_tokens} context tokens "
+                    f"(scope={scope})"
+                )
+                trace_steps.append(
+                    "Memory flow: retrieve-before-execution → store-after-execution"
+                )
+            else:
+                trace_steps.append("No memory stats emitted")
+
             result = EvalResult(
                 scenario=scenario_input.scenario,
                 run_id=self.run_id,
@@ -228,6 +276,7 @@ class ScenarioRunner:
                 execution_time=elapsed,
                 usage=usage,
                 folding=folding,
+                memory=memory,
                 trace=TraceSummary(steps=trace_steps),
             )
 

@@ -7,5 +7,96 @@ Started: 2026-04-29
 - Query memory must remain lazy for disabled or unscoped requests while preserving transitive dependency overrides for enabled requests.
 - Changed-file lint is not enough for final release; the research-completion run must make full `ruff check src tests benchmarks` pass.
 
+- Ruff lint errors are F401 (unused imports) and E741 (ambiguous variable names); use `ruff check src tests benchmarks` to catch them all.
+- Evaluation data models live in `benchmarks/eval_models.py`; use dataclasses (not Pydantic) to keep benchmark infra dependency-light.
+- Benchmark fakes live in `benchmarks/fakes.py`; they implement QueryExecutor, FoldingService, and MemoryServiceProtocol with deterministic, configurable behavior.
+- Fakes track all calls in `.calls` / `.retrieve_calls` / `.store_calls` lists for assertion in tests.
+- Set `failure=SomeException(...)` on any fake to simulate provider/service failures.
+- Evaluation scenarios live in `benchmarks/scenarios.py`; use `ScenarioRunner` to execute them against the real `QueryService` with fakes.
+- Use `build_baseline_inputs()` / `build_long_context_inputs()` / `build_all_inputs()` to get ready-to-run scenario inputs.
+- `ScenarioRunner.run()` accepts an optional `service` parameter for testing error/failure paths with pre-configured fakes.
+- `ScenarioInput` supports optional `fold_enabled`, `fold_workflow`, `memory_enabled`, `user_id`, `session_id`, and `executor_folding_stats` fields (all backward-compatible defaults).
+- Folding scenarios live in `benchmarks/scenarios_folding.py`; use `build_folding_inputs()` to get ready-to-run inputs.
+- Memory scenarios live in `benchmarks/scenarios_memory.py`; use `build_memory_inputs()` to get ready-to-run inputs.
+- `ScenarioInput` supports memory fake configuration via `memory_context`, `memory_retrieved_count`, `memory_context_tokens`, `memory_added_count` fields.
+- `ScenarioRunner.run()` captures both folding and memory stats from `QueryResponse` into `FoldingRecord` and `MemoryRecord` respectively.
+- Memory scope in `MemoryRecord` is derived from `user_id` (preferred) or `session_id` in the scenario input.
+
+---
+
+## 2026-04-29 - US-001
+- Fixed 5 ruff lint errors: 3 unused imports (F401) and 2 ambiguous variable names (E741)
+- Files changed: `src/memory/extractor.py`, `src/memory/retriever.py`, `src/memory/store.py`, `benchmarks/run_benchmarks.py`
+- **Learnings for future iterations:**
+  - `typing.Any` was imported but unused in extractor.py and run_benchmarks.py
+  - `datetime.timedelta` was imported but unused in retriever.py
+  - `l` is an ambiguous variable name per ruff E741; rename to `lv` or similar
+  - All 64 tests pass; no behavior changes needed for these lint fixes
+---
+
+## 2026-04-29 - US-002
+- Created `benchmarks/eval_models.py` with typed evaluation data structures: ScenarioDefinition, RunMetadata, EvalResult, EvalRunSummary, plus sub-records for usage, folding, memory, and trace
+- Created `tests/test_eval_models.py` with 17 tests covering serialization to JSON/JSONL, field completeness, aggregate stats, and edge cases
+- Files changed: `benchmarks/eval_models.py`, `tests/test_eval_models.py`
+- **Learnings for future iterations:**
+  - Use `dataclasses` (not Pydantic) for evaluation models to keep benchmarks dependency-light and avoid coupling to API schemas
+  - `frozen=True` on ScenarioDefinition prevents accidental mutation during test runs
+  - `to_dict()` methods must convert enums to `.value` strings for JSON compatibility
+  - RunMetadata.capture() shells out to git for SHA/dirty state — works in CI and locally
+  - All 81 tests pass (64 existing + 17 new); no live provider calls
+---
+
+## 2026-04-29 - US-003
+- Added `benchmarks/fakes.py` with three deterministic fakes: FakeQueryExecutor, FakeFoldingService, FakeMemoryService
+- Added `tests/test_benchmark_fakes.py` with 25 tests covering baseline, folding, memory, scoped, failure, and production-isolation behaviors
+- Files changed: `benchmarks/fakes.py`, `tests/test_benchmark_fakes.py`
+- **Learnings for future iterations:**
+  - Fakes were already drafted as untracked files; they matched all service protocols exactly
+  - FakeQueryExecutor implements `async execute(request, context) -> QueryExecutionResult` matching the QueryExecutor protocol
+  - FakeFoldingService implements all 5 methods: count_tokens, should_fold, summarize, recover_folded_state, fold_context
+  - FakeMemoryService implements MemoryServiceProtocol: retrieve_for_query and store_interaction
+  - The production isolation test walks all `src.*` modules and asserts none import from `benchmarks.fakes`
+  - All 106 tests pass (81 existing + 25 new); no live provider calls
+---
+
+## 2026-04-29 - US-004
+- Created `benchmarks/scenarios.py` with 6 scenario definitions (3 baseline, 3 long-context needle-in-haystack) and a `ScenarioRunner` that exercises the real `QueryService` with fakes
+- Created `tests/test_scenarios_baseline.py` with 34 tests covering definitions, context builders, input builders, execution, verdict logic, and offline guarantees
+- Files changed: `benchmarks/scenarios.py`, `tests/test_scenarios_baseline.py`
+- **Learnings for future iterations:**
+  - ScenarioRunner creates its own FakeQueryExecutor by default; pass `service=` to inject a pre-configured one for error path testing
+  - Needle context builder places the needle fact at start/middle/end of filler text (200 sentences by default)
+  - All scenario inputs pair an `expected_substring` with `executor_result` so the runner can verify the fake returned what was expected
+  - Scenario definitions use `frozen=True` ScenarioDefinition from eval_models — they serialize cleanly to JSON
+  - All 140 tests pass (106 existing + 34 new); no live provider calls
+---
+
+## 2026-04-29 - US-005
+- Added `benchmarks/scenarios_folding.py` with 4 folding scenario definitions: disabled, below-threshold, above-threshold, and workflow-specific (code)
+- Extended `ScenarioInput` with optional fold/memory fields and `executor_folding_stats` (backward-compatible)
+- Updated `ScenarioRunner.run()` to use input fields for request construction and added folding trace steps
+- Created `tests/test_scenarios_folding.py` with 37 tests covering definitions, input builders, each folding path, folding-vs-long-context distinction, and offline guarantees
+- Fixed existing test `test_mismatched_result_fails` to not assume FAIL is the last trace step
+- Files changed: `benchmarks/scenarios.py`, `benchmarks/scenarios_folding.py`, `tests/test_scenarios_folding.py`, `tests/test_scenarios_baseline.py`
+- **Learnings for future iterations:**
+  - Adding trace steps after the verdict step changes which step is `[-1]`; existing tests that assert on `steps[-1]` need updating to use `any(... in step for step in steps)`
+  - `ScenarioInput` optional fields with backward-compatible defaults let new scenario categories (folding, memory) reuse the same runner without breaking existing inputs
+  - `FakeQueryExecutor.folding_stats` controls what folding stats flow through `QueryService` → `QueryResponse`; the QueryService just passes them through from the executor
+  - Folding category is distinct from LONG_CONTEXT: folding compresses context, long-context passes full context to a large-window model
+  - All 177 tests pass (140 existing + 37 new); no live provider calls
+---
+
+## 2026-04-29 - US-006
+- Added `benchmarks/scenarios_memory.py` with 4 memory scenario definitions: disabled, user-scope, session-scope, and multi-session continuity
+- Updated `ScenarioRunner.run()` to capture `response.memory` into `MemoryRecord` and add memory trace steps (enabled/disabled, scope, retrieval-before-execution flow)
+- Added `ScenarioInput` fields for memory fake configuration: `memory_context`, `memory_retrieved_count`, `memory_context_tokens`, `memory_added_count`
+- Created `tests/test_scenarios_memory.py` with 49 tests covering definitions, input builders, each memory path, scope/continuity behavior, flow order, and offline guarantees
+- Files changed: `benchmarks/scenarios.py`, `benchmarks/scenarios_memory.py`, `tests/test_scenarios_memory.py`
+- **Learnings for future iterations:**
+  - `QueryService._should_use_memory()` requires `memory_enabled=True` AND either `user_id` or `session_id`; setting `memory_enabled=True` alone is not enough
+  - Memory flow is strictly ordered: retrieve → merge into context → execute → store; the FakeMemoryService's `.retrieve_calls` and `.store_calls` lists confirm ordering
+  - When both `user_id` and `session_id` are set, `MemoryRecord.scope` uses the `user_id` (user scope takes precedence for the display label)
+  - Adding new trace steps (memory stats, flow) doesn't break folding tests because they use `any(... in step for step in steps)` pattern
+  - All 226 tests pass (177 existing + 49 new); no live provider calls
 ---
 
