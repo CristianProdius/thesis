@@ -1,0 +1,97 @@
+"""DSPy-backed query executor."""
+
+from __future__ import annotations
+
+import json
+import time
+from typing import Any, Callable
+
+import dspy
+from dspy.utils.usage_tracker import track_usage
+
+from src.api.schemas import QueryRequest
+from src.services.query_service import ModelUsage, QueryExecutionResult
+
+
+class QuerySignature(dspy.Signature):
+    """Answer a user query using the supplied context."""
+
+    context: str = dspy.InputField()
+    query: str = dspy.InputField()
+    answer: str = dspy.OutputField()
+
+
+class DspyQueryExecutor:
+    """Canonical DSPy-first executor for query requests."""
+
+    def __init__(
+        self,
+        lm_factory: Callable[[QueryRequest], dspy.BaseLM] | None = None,
+        predictor_factory: Callable[[], dspy.Module] | None = None,
+    ) -> None:
+        self._lm_factory = lm_factory or self._build_lm
+        self._predictor_factory = predictor_factory or self._build_predictor
+
+    async def execute(
+        self,
+        request: QueryRequest,
+        context: str | dict[str, Any] | list[dict[str, Any]],
+    ) -> QueryExecutionResult:
+        start = time.perf_counter()
+        lm = self._lm_factory(request)
+        predictor = self._predictor_factory()
+
+        with track_usage() as usage_tracker:
+            with dspy.context(lm=lm):
+                prediction = predictor(
+                    context=self._serialize_context(context),
+                    query=request.query,
+                )
+
+        return QueryExecutionResult(
+            result=str(prediction.answer),
+            execution_time=time.perf_counter() - start,
+            usage=self._build_usage(usage_tracker),
+            folding=None,
+        )
+
+    def _build_lm(self, request: QueryRequest) -> dspy.BaseLM:
+        return dspy.LM(
+            model=self._build_model_name(request),
+            temperature=0.0,
+        )
+
+    def _build_predictor(self) -> dspy.Module:
+        return dspy.Predict(QuerySignature)
+
+    def _build_model_name(self, request: QueryRequest) -> str:
+        if "/" in request.model:
+            return request.model
+
+        providers = {
+            "openai": "openai",
+            "anthropic": "anthropic",
+            "openrouter": "openrouter",
+            "vllm": "openai",
+        }
+        provider = providers.get(request.backend, request.backend)
+        return f"{provider}/{request.model}"
+
+    def _serialize_context(
+        self,
+        context: str | dict[str, Any] | list[dict[str, Any]],
+    ) -> str:
+        if isinstance(context, str):
+            return context
+        return json.dumps(context, indent=2, default=str)
+
+    def _build_usage(self, usage_tracker) -> dict[str, ModelUsage]:
+        usage: dict[str, ModelUsage] = {}
+        usage_data = usage_tracker.get_total_tokens()
+        for model_name, stats in usage_data.items():
+            usage[model_name] = ModelUsage(
+                total_calls=len(usage_tracker.usage_data.get(model_name, [])),
+                total_input_tokens=int(stats.get("prompt_tokens", 0)),
+                total_output_tokens=int(stats.get("completion_tokens", 0)),
+            )
+        return usage

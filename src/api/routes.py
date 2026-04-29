@@ -1,25 +1,21 @@
-"""
-API routes for God RLM Endpoint.
-"""
+"""API routes for God RLM Endpoint."""
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from src.api.schemas import (
+    HealthResponse,
     QueryRequest,
     QueryResponse,
-    HealthResponse,
-    FoldingStats,
-    UsageStats,
-    MemoryStats,
 )
-from src.rlm import RLM
-from src.folding import FoldingConfig
 from src.memory import MemoryManager, MemoryConfig
+from src.query import RoutingQueryExecutor
+from src.services import QueryService
 
 router = APIRouter()
 
 # Global memory manager instance
 _memory_manager: MemoryManager | None = None
+_query_service: QueryService | None = None
 
 
 def get_memory_manager() -> MemoryManager:
@@ -31,10 +27,24 @@ def get_memory_manager() -> MemoryManager:
     return _memory_manager
 
 
+def get_query_service() -> QueryService:
+    """Get or create the canonical query service."""
+    global _query_service
+    if _query_service is None:
+        _query_service = QueryService(
+            executor=RoutingQueryExecutor(),
+            memory_manager_factory=get_memory_manager,
+        )
+    return _query_service
+
+
 @router.post("/v1/query", response_model=QueryResponse)
-async def query(request: QueryRequest) -> QueryResponse:
+async def query(
+    request: QueryRequest,
+    query_service: QueryService = Depends(get_query_service),
+) -> QueryResponse:
     """
-    Process a query with RLM, context folding, and persistent memory.
+    Process a query with the canonical query service and persistent memory.
 
     This endpoint handles unlimited context sizes by automatically
     folding (summarizing) the context when it exceeds token limits.
@@ -45,143 +55,7 @@ async def query(request: QueryRequest) -> QueryResponse:
     - Supports user_id and session_id for scoped memories
     """
     try:
-        # Initialize memory tracking
-        memory_stats = None
-        memories_retrieved = 0
-        memories_added = 0
-        memory_context_tokens = 0
-        memory_context = ""
-
-        # Retrieve relevant memories if enabled
-        if request.memory_enabled and (request.user_id or request.session_id):
-            memory_manager = get_memory_manager()
-
-            # Get relevant memories for the query
-            memory_context = memory_manager.get_context(
-                query=request.query,
-                user_id=request.user_id,
-                session_id=request.session_id,
-            )
-
-            if memory_context:
-                memories_retrieved = len(memory_manager.search(
-                    query=request.query,
-                    user_id=request.user_id,
-                    session_id=request.session_id,
-                ))
-                # Estimate tokens (rough: 4 chars per token)
-                memory_context_tokens = len(memory_context) // 4
-
-        # Build backend kwargs
-        backend_kwargs = {"model_name": request.model}
-
-        # Build recursive backend kwargs if specified
-        other_backends = None
-        other_backend_kwargs = None
-        if request.recursive_model:
-            other_backends = [request.backend]
-            other_backend_kwargs = [{"model_name": request.recursive_model}]
-
-        # Build folding config
-        fold_config = FoldingConfig(
-            max_tokens=request.max_tokens,
-            workflow=request.fold_workflow,
-        ) if request.fold_enabled else None
-
-        # Create RLM instance
-        rlm = RLM(
-            backend=request.backend,
-            backend_kwargs=backend_kwargs,
-            fold_enabled=request.fold_enabled,
-            fold_config=fold_config,
-            max_iterations=request.max_iterations,
-            other_backends=other_backends,
-            other_backend_kwargs=other_backend_kwargs,
-            verbose=request.verbose,
-        )
-
-        # Prepare context with memory
-        context = request.context
-        if memory_context:
-            # Prepend memory context to the user's context
-            if isinstance(context, str):
-                context = f"{memory_context}\n\n---\n\n{context}"
-            elif isinstance(context, dict):
-                context = {"_memory_context": memory_context, **context}
-            elif isinstance(context, list):
-                # For message lists, add memory as a system message
-                memory_msg = {"role": "system", "content": memory_context}
-                context = [memory_msg] + context
-
-        # Execute the query
-        result = rlm.completion(
-            prompt=context,
-            root_prompt=request.query
-        )
-
-        # Store memories from this interaction
-        if request.memory_enabled and (request.user_id or request.session_id):
-            memory_manager = get_memory_manager()
-
-            # Extract and store memories from the conversation
-            new_memories = memory_manager.add(
-                messages=[
-                    {"role": "user", "content": request.query},
-                    {"role": "assistant", "content": result.response},
-                ],
-                query=request.query,
-                user_id=request.user_id,
-                session_id=request.session_id,
-            )
-            memories_added = len(new_memories)
-
-            # Also store from folding summaries if any
-            if request.fold_enabled:
-                fold_data = rlm.get_folding_stats()
-                if fold_data and fold_data.get("summaries_count", 0) > 0:
-                    # The folding engine stores summaries internally
-                    # We extract memories from the final state
-                    pass  # Summaries are already incorporated
-
-            memory_stats = MemoryStats(
-                memories_retrieved=memories_retrieved,
-                memories_added=memories_added,
-                memory_context_tokens=memory_context_tokens,
-            )
-
-        # Build response
-        usage = UsageStats(
-            model_usage_summaries={
-                model: {
-                    "total_calls": stats.total_calls,
-                    "total_input_tokens": stats.total_input_tokens,
-                    "total_output_tokens": stats.total_output_tokens,
-                }
-                for model, stats in result.usage_summary.model_usage_summaries.items()
-            }
-        )
-
-        # Get folding stats if enabled
-        folding_stats = None
-        if request.fold_enabled:
-            fold_data = rlm.get_folding_stats()
-            if fold_data:
-                folding_stats = FoldingStats(
-                    sessions_used=fold_data.get("sessions_used", 1),
-                    total_original_tokens=fold_data.get("total_original_tokens", 0),
-                    current_tokens=fold_data.get("current_tokens", 0),
-                    compression_ratio=fold_data.get("compression_ratio", 1.0),
-                    summaries_count=fold_data.get("summaries_count", 0),
-                )
-
-        return QueryResponse(
-            result=result.response,
-            execution_time=result.execution_time,
-            usage=usage,
-            folding=folding_stats,
-            memory=memory_stats,
-        )
-
+        return await query_service.execute(request)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
