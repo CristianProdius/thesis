@@ -1,0 +1,11 @@
+# Ralph Progress Log
+Started: 2026-04-29
+
+## Codebase Patterns
+- Keep all automated benchmark and test paths offline by default; live provider execution must require an explicit manual flag.
+- Use FastAPI dependency overrides and service fakes for API/query tests; do not call real model providers in tests.
+- Query memory must remain lazy for disabled or unscoped requests while preserving transitive dependency overrides for enabled requests.
+- Changed-file lint is not enough for final release; the research-completion run must make full `ruff check src tests benchmarks` pass.
+
+---
+
