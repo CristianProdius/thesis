@@ -23,7 +23,7 @@ from benchmarks.eval_models import (
     Verdict,
 )
 from benchmarks.fakes import FakeMemoryService, FakeQueryExecutor
-from src.api.schemas import QueryRequest
+from src.api.schemas import FoldingStats, QueryRequest
 from src.services.query_service import QueryService
 
 
@@ -122,6 +122,12 @@ class ScenarioInput:
     expected_substring: str
     executor_result: str
     run_id: str = "offline-run"
+    fold_enabled: bool = False
+    fold_workflow: str = "general"
+    memory_enabled: bool = False
+    user_id: str | None = None
+    session_id: str | None = None
+    executor_folding_stats: FoldingStats | None = None
 
 
 @dataclass
@@ -139,7 +145,10 @@ class ScenarioRunner:
     ) -> EvalResult:
         """Execute a single scenario and return the result record."""
         if service is None:
-            executor = FakeQueryExecutor(result=scenario_input.executor_result)
+            executor = FakeQueryExecutor(
+                result=scenario_input.executor_result,
+                folding_stats=scenario_input.executor_folding_stats,
+            )
             memory_service = FakeMemoryService()
             service = QueryService(
                 executor=executor,
@@ -151,13 +160,24 @@ class ScenarioRunner:
             query=scenario_input.query,
             model="fake-model",
             backend="openai",
-            fold_enabled=False,
-            memory_enabled=False,
+            fold_enabled=scenario_input.fold_enabled,
+            fold_workflow=scenario_input.fold_workflow,
+            memory_enabled=scenario_input.memory_enabled,
+            user_id=scenario_input.user_id,
+            session_id=scenario_input.session_id,
         )
 
         trace_steps: list[str] = []
         trace_steps.append(f"Scenario: {scenario_input.scenario.title}")
         trace_steps.append("QueryService.execute() called with fakes")
+        if scenario_input.fold_enabled:
+            trace_steps.append(
+                f"Folding enabled (workflow={scenario_input.fold_workflow})"
+            )
+        else:
+            trace_steps.append(
+                "Folding disabled — context passed to model at full length"
+            )
 
         start = time.perf_counter()
         try:
@@ -190,6 +210,15 @@ class ScenarioRunner:
                     compression_ratio=response.folding.compression_ratio,
                     summaries_count=response.folding.summaries_count,
                 )
+                trace_steps.append(
+                    f"Folding stats: {response.folding.sessions_used} sessions, "
+                    f"{response.folding.total_original_tokens}"
+                    f"→{response.folding.current_tokens} tokens "
+                    f"(ratio={response.folding.compression_ratio:.2f}), "
+                    f"{response.folding.summaries_count} summaries"
+                )
+            else:
+                trace_steps.append("No folding stats emitted")
 
             result = EvalResult(
                 scenario=scenario_input.scenario,

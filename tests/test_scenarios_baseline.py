@@ -263,7 +263,7 @@ class TestScenarioVerdicts:
         result = await runner.run(inp)
 
         assert result.verdict == Verdict.FAIL
-        assert "FAIL" in result.trace.steps[-1]
+        assert any("FAIL" in step for step in result.trace.steps)
 
     async def test_executor_exception_produces_error(self) -> None:
         """Scenario records ERROR verdict on executor failure."""
