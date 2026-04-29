@@ -271,6 +271,36 @@ def test_memory_enabled_query_uses_overridden_memory_service(monkeypatch):
     ]
 
 
+def test_memory_disabled_query_does_not_construct_memory_manager(monkeypatch):
+    """Memory-disabled query requests should not construct memory dependencies."""
+    query_executor = RecordingQueryExecutor()
+
+    class FailingMemoryManager:
+        def __init__(self, *args, **kwargs) -> None:
+            raise AssertionError("real MemoryManager constructed")
+
+    monkeypatch.setattr(dependencies, "MemoryManager", FailingMemoryManager)
+    app.dependency_overrides[dependencies.get_query_executor] = lambda: query_executor
+
+    try:
+        response = TestClient(app).post(
+            "/api/v1/query",
+            json={
+                "context": "request context",
+                "query": "memory-disabled query",
+                "user_id": "user-123",
+                "memory_enabled": False,
+                "fold_enabled": False,
+            },
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json()["memory"] is None
+    assert query_executor.contexts == ["request context"]
+
+
 def test_memory_enabled_query_uses_overridden_memory_manager(monkeypatch):
     """Memory-enabled query requests should honor transitive memory manager overrides."""
     query_executor = RecordingQueryExecutor()
