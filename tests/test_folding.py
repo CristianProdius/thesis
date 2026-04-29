@@ -214,8 +214,27 @@ class TestContextFoldingService:
         assert folded.stats.summaries_count == 0
 
     @pytest.mark.asyncio
-    async def test_service_exposes_explicit_policy_summary_and_recovery_methods(self):
+    async def test_over_threshold_context_without_summarizer_fails_instead_of_truncating(self):
         service = ContextFoldingService()
+        request = QueryRequest(
+            context=("word " * 1500) + "TAIL_SENTINEL_MUST_NOT_DISAPPEAR",
+            query="query",
+            fold_enabled=True,
+            max_tokens=1000,
+        )
+
+        with pytest.raises(RuntimeError, match="summarizer"):
+            await service.fold_context(request, request.context)
+
+    @pytest.mark.asyncio
+    async def test_service_exposes_explicit_policy_summary_and_recovery_methods(self):
+        summarizer_calls = []
+
+        async def summarizer(messages):
+            summarizer_calls.append(messages)
+            return "<summary>Explicit summary</summary>"
+
+        service = ContextFoldingService(summarizer=summarizer)
         request = QueryRequest(
             context="word " * 1500,
             query="query",
@@ -226,7 +245,8 @@ class TestContextFoldingService:
 
         assert service.count_tokens(request, request.context) > 950
         assert service.should_fold(request, request.context) is True
-        assert "Original Task" in await service.summarize(request, messages)
+        assert await service.summarize(request, messages) == "<summary>Explicit summary</summary>"
+        assert "Original Task" in summarizer_calls[0][-1]["content"]
         recovered = service.recover_folded_state(
             [
                 {"role": "assistant", "content": "ack"},

@@ -22,6 +22,31 @@ class QuerySignature(dspy.Signature):
     answer: str = dspy.OutputField()
 
 
+class FoldingSummarySignature(dspy.Signature):
+    """Summarize context for a continuation session."""
+
+    context: str = dspy.InputField()
+    instruction: str = dspy.InputField()
+    summary: str = dspy.OutputField()
+
+
+class DspyContextSummarizer:
+    """DSPy-backed summarizer used by the default folding service."""
+
+    def __init__(self, predictor_factory: Callable[[], dspy.Module] | None = None) -> None:
+        self._predictor_factory = predictor_factory or self._build_predictor
+
+    async def __call__(self, messages: list[dict[str, Any]]) -> str:
+        predictor = self._predictor_factory()
+        instruction = str(messages[-1].get("content", "")) if messages else ""
+        context = json.dumps(messages[:-1], indent=2, default=str)
+        prediction = predictor(context=context, instruction=instruction)
+        return str(prediction.summary)
+
+    def _build_predictor(self) -> dspy.Module:
+        return dspy.Predict(FoldingSummarySignature)
+
+
 class DspyQueryExecutor:
     """Canonical DSPy-first executor for query requests."""
 
@@ -33,7 +58,9 @@ class DspyQueryExecutor:
     ) -> None:
         self._lm_factory = lm_factory or self._build_lm
         self._predictor_factory = predictor_factory or self._build_predictor
-        self._folding_service = folding_service or ContextFoldingService()
+        self._folding_service = folding_service or ContextFoldingService(
+            summarizer=DspyContextSummarizer()
+        )
 
     async def execute(
         self,
@@ -46,13 +73,13 @@ class DspyQueryExecutor:
         model_context = self._serialize_context(context)
         folding = None
 
-        if request.fold_enabled:
-            folded = await self._folding_service.fold_context(request, context)
-            model_context = folded.context
-            folding = folded.stats
-
         with track_usage() as usage_tracker:
             with dspy.context(lm=lm):
+                if request.fold_enabled:
+                    folded = await self._folding_service.fold_context(request, context)
+                    model_context = folded.context
+                    folding = folded.stats
+
                 prediction = predictor(
                     context=model_context,
                     query=request.query,

@@ -65,7 +65,7 @@ class ContextFoldingService:
     """Adapts ContextFoldingEngine to the public query execution shape."""
 
     def __init__(self, summarizer: Summarizer | None = None) -> None:
-        self._summarizer = summarizer or self._summarize_locally
+        self._summarizer = summarizer
 
     async def fold_context(
         self,
@@ -111,6 +111,10 @@ class ContextFoldingService:
         prompted_messages = messages + [
             {"role": "user", "content": get_summary_prompt(request.fold_workflow)}
         ]
+        if self._summarizer is None:
+            raise RuntimeError(
+                "Context folding requires an async summarizer for over-threshold context."
+            )
         return await self._summarizer(prompted_messages)
 
     def recover_folded_state(
@@ -162,8 +166,3 @@ class ContextFoldingService:
             compression_ratio=stats.get("compression_ratio", 1.0),
             summaries_count=stats.get("summaries_count", 0),
         )
-
-    async def _summarize_locally(self, messages: list[dict[str, Any]]) -> str:
-        prompt = str(messages[-1].get("content", "")) if messages else ""
-        content = "\n".join(str(message.get("content", "")) for message in messages[:-1])
-        return f"<summary>{prompt}\n\n{content[:2000]}</summary>"

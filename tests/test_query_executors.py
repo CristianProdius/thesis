@@ -102,6 +102,19 @@ async def test_dspy_executor_skips_folding_service_when_request_disables_folding
     assert predictor.calls == [{"context": '{\n  "key": "value"\n}', "query": "query"}]
 
 
+def test_dspy_executor_default_folding_service_uses_model_backed_summarizer():
+    """Default fold-enabled DSPy routing must not use the lossy local fallback."""
+    executor = DspyQueryExecutor(
+        lm_factory=lambda request: object(),
+        predictor_factory=lambda: object(),
+    )
+
+    summarizer = executor._folding_service._summarizer
+
+    assert "_summarize_locally" not in getattr(summarizer, "__qualname__", "")
+    assert "Dspy" in type(summarizer).__name__
+
+
 @pytest.mark.asyncio
 async def test_routing_executor_routes_simple_fold_enabled_requests_to_dspy_executor():
     """Simple fold-enabled requests should use DSPy folding, not legacy routing."""
