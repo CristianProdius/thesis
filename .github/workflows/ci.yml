@@ -11,6 +11,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      PYTHONPYCACHEPREFIX: /tmp/ci-pycache
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -25,5 +27,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,memory]"
 
+      - name: Lint (ruff)
+        run: python -m ruff check src tests benchmarks
+
+      - name: Compile check
+        run: python -m compileall src benchmarks
+
       - name: Run tests
         run: pytest -q
+
+      - name: Offline evaluation smoke
+        run: python -m benchmarks.eval_runner --mode offline --category baseline --output-dir /tmp/ci-eval-smoke
