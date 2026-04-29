@@ -82,6 +82,58 @@ class RecordingMemoryService:
         return StoredMemoryResult(memories_added=1)
 
 
+class RecordingMemoryManager:
+    """Memory manager fake used to prove transitive memory DI for query routes."""
+
+    def __init__(self) -> None:
+        self.context_calls: list[dict[str, str | None]] = []
+        self.search_calls: list[dict[str, str | None]] = []
+        self.add_calls: list[dict[str, object]] = []
+
+    def get_context(
+        self,
+        query: str,
+        user_id: str | None = None,
+        session_id: str | None = None,
+    ) -> str:
+        self.context_calls.append(
+            {"query": query, "user_id": user_id, "session_id": session_id}
+        )
+        return "manager memory context from override"
+
+    def search(
+        self,
+        query: str,
+        user_id: str | None = None,
+        session_id: str | None = None,
+        memory_types=None,
+        limit=None,
+    ) -> list:
+        self.search_calls.append(
+            {"query": query, "user_id": user_id, "session_id": session_id}
+        )
+        return [object()]
+
+    def add(
+        self,
+        messages: list[dict[str, str]],
+        query: str | None = None,
+        user_id: str | None = None,
+        session_id: str | None = None,
+        extract: bool = True,
+    ) -> list:
+        self.add_calls.append(
+            {
+                "messages": messages,
+                "query": query,
+                "user_id": user_id,
+                "session_id": session_id,
+                "extract": extract,
+            }
+        )
+        return [object()]
+
+
 def test_settings_override_flows_to_memory_config_dependency():
     """Overriding settings through FastAPI should affect lower-level memory config wiring."""
     test_app = FastAPI()
@@ -216,6 +268,70 @@ def test_memory_enabled_query_uses_overridden_memory_service(monkeypatch):
     ]
     assert query_executor.contexts == [
         "memory context from override\n\n---\n\nrequest context"
+    ]
+
+
+def test_memory_enabled_query_uses_overridden_memory_manager(monkeypatch):
+    """Memory-enabled query requests should honor transitive memory manager overrides."""
+    query_executor = RecordingQueryExecutor()
+    memory_manager = RecordingMemoryManager()
+
+    class FailingMemoryManager:
+        def __init__(self, *args, **kwargs) -> None:
+            raise AssertionError("real MemoryManager constructed")
+
+    monkeypatch.setattr(dependencies, "MemoryManager", FailingMemoryManager)
+    app.dependency_overrides[dependencies.get_query_executor] = lambda: query_executor
+    app.dependency_overrides[dependencies.get_memory_manager] = lambda: memory_manager
+
+    try:
+        response = TestClient(app).post(
+            "/api/v1/query",
+            json={
+                "context": "request context",
+                "query": "memory-aware query",
+                "user_id": "user-123",
+                "memory_enabled": True,
+                "fold_enabled": False,
+            },
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json()["memory"] == {
+        "memories_retrieved": 1,
+        "memories_added": 1,
+        "memory_context_tokens": 9,
+    }
+    assert memory_manager.context_calls == [
+        {
+            "query": "memory-aware query",
+            "user_id": "user-123",
+            "session_id": None,
+        }
+    ]
+    assert memory_manager.search_calls == [
+        {
+            "query": "memory-aware query",
+            "user_id": "user-123",
+            "session_id": None,
+        }
+    ]
+    assert memory_manager.add_calls == [
+        {
+            "messages": [
+                {"role": "user", "content": "memory-aware query"},
+                {"role": "assistant", "content": "query-result"},
+            ],
+            "query": "memory-aware query",
+            "user_id": "user-123",
+            "session_id": None,
+            "extract": True,
+        }
+    ]
+    assert query_executor.contexts == [
+        "manager memory context from override\n\n---\n\nrequest context"
     ]
 
 

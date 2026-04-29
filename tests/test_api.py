@@ -85,13 +85,18 @@ def test_root_endpoint():
 def test_query_endpoint_validation():
     """Test query endpoint validates input."""
     client = TestClient(app)
-    # Missing required fields
-    response = client.post("/api/v1/query", json={})
-    assert response.status_code == 422
+    stub_service = StubQueryService()
+    app.dependency_overrides[get_query_service] = lambda: stub_service
+    try:
+        # Missing required fields
+        response = client.post("/api/v1/query", json={})
+        assert response.status_code == 422
 
-    # Missing query
-    response = client.post("/api/v1/query", json={"context": "test"})
-    assert response.status_code == 422
+        # Missing query
+        response = client.post("/api/v1/query", json={"context": "test"})
+        assert response.status_code == 422
+    finally:
+        app.dependency_overrides.clear()
 
 
 def test_query_endpoint_returns_deterministic_success_response():
