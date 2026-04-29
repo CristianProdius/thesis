@@ -8,8 +8,9 @@ Process unlimited context by automatically summarizing and continuing.
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.api.routes import router
+from src import __version__
 from src.api.memory_routes import router as memory_router
+from src.api.routes import router
 from src.config import settings
 
 app = FastAPI(
@@ -19,10 +20,12 @@ app = FastAPI(
 
 Process **unlimited context** by automatically summarizing and continuing across sessions.
 **Learn and remember** across interactions with built-in persistent memory.
+Use DSPy-first query execution with a legacy-compatible RLM fallback for recursive options.
 
 ### Features
 
-- **Recursive Language Model (RLM)**: Iterative reasoning with code execution
+- **DSPy-first Query Engine**: Default query path with legacy-compatible RLM fallback
+- **Recursive Language Model (RLM)**: Iterative reasoning with code execution for compatible requests
 - **Context Folding**: Handle unlimited context sizes through intelligent summarization
 - **Persistent Memory**: mem0-like memory system for learning across sessions
 - **Multi-Model Support**: OpenAI, Anthropic, and more
@@ -74,7 +77,7 @@ response = requests.post(
 )
 ```
 """,
-    version="1.1.0",
+    version=__version__,
     docs_url="/docs",
     redoc_url="/redoc",
 )
@@ -98,8 +101,8 @@ async def startup_event():
     """Application startup tasks."""
     print(f"""
 ╔══════════════════════════════════════════════════════════════╗
-║                    God RLM Endpoint v1.1.0                   ║
-║         RLM-as-a-Service + Context Folding + Memory          ║
+║                    God RLM Endpoint v{__version__:<23}║
+║      DSPy-first RLM Service + Context Folding + Memory       ║
 ╠══════════════════════════════════════════════════════════════╣
 ║  Server:     http://{settings.host}:{settings.port}                              ║
 ║  Docs:       http://{settings.host}:{settings.port}/docs                         ║
@@ -110,7 +113,7 @@ async def startup_event():
 ║  Max Iterations:    {settings.max_iterations:<20}               ║
 ║  Folding Enabled:   {str(settings.fold_enabled):<20}               ║
 ║  Max Tokens:        {settings.fold_max_tokens:<20}               ║
-║  Memory Enabled:    True                                     ║
+║  Memory Storage:    {settings.memory_storage_path:<20}               ║
 ╚══════════════════════════════════════════════════════════════╝
 """)
 

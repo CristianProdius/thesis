@@ -119,6 +119,80 @@ class MemoryServiceProtocol(Protocol):
         """Extract and store memory after query execution."""
 
 
+class MemoryCrudServiceProtocol(MemoryServiceProtocol, Protocol):
+    """CRUD-capable persistent memory boundary consumed by direct memory routes."""
+
+    def add(
+        self,
+        messages: list[dict[str, str]],
+        query: str | None = None,
+        user_id: str | None = None,
+        session_id: str | None = None,
+        extract: bool = True,
+    ) -> list[Memory]:
+        """Extract and store memories from messages."""
+
+    def add_memory(
+        self,
+        content: str,
+        memory_type: MemoryType = MemoryType.FACT,
+        user_id: str | None = None,
+        session_id: str | None = None,
+        importance: float = 0.5,
+        metadata: dict[str, Any] | None = None,
+    ) -> Memory:
+        """Store a memory directly."""
+
+    def search(
+        self,
+        query: str,
+        user_id: str | None = None,
+        session_id: str | None = None,
+        memory_types: list[MemoryType] | None = None,
+        limit: int | None = None,
+    ) -> list[MemorySearchResult]:
+        """Search scoped memories."""
+
+    def get_context(
+        self,
+        query: str,
+        user_id: str | None = None,
+        session_id: str | None = None,
+    ) -> str:
+        """Return formatted memory context."""
+
+    def get(self, memory_id: str) -> Memory | None:
+        """Get a memory by ID."""
+
+    def get_all(
+        self,
+        user_id: str | None = None,
+        session_id: str | None = None,
+        memory_types: list[MemoryType] | None = None,
+        limit: int = 100,
+    ) -> list[Memory]:
+        """List memories."""
+
+    def update(self, memory: Memory) -> bool:
+        """Update a memory."""
+
+    def delete(self, memory_id: str) -> bool:
+        """Delete a memory."""
+
+    def delete_all(
+        self,
+        user_id: str | None = None,
+        session_id: str | None = None,
+    ) -> int:
+        """Delete scoped memories."""
+
+    def get_stats(self) -> MemoryStats:
+        """Return memory store stats."""
+
+    def get_user_profile(self, user_id: str) -> dict[str, Any]:
+        """Return a structured user memory profile."""
+
+
 class MemoryService:
     """First-class service wrapper around the persistent memory manager."""
 
