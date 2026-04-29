@@ -6,30 +6,17 @@ Provides CRUD operations for memories, similar to mem0 API.
 
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from src.api.dependencies import get_memory_service
 from src.memory import (
-    MemoryManager,
-    MemoryConfig,
     Memory,
     MemoryType,
-    MemoryLevel,
 )
+from src.services import MemoryService
 
 router = APIRouter(prefix="/memory", tags=["memory"])
-
-# Global memory manager instance (shared with main routes)
-_memory_manager: MemoryManager | None = None
-
-
-def get_memory_manager() -> MemoryManager:
-    """Get or create the global memory manager."""
-    global _memory_manager
-    if _memory_manager is None:
-        config = MemoryConfig(storage_path="./data/memory")
-        _memory_manager = MemoryManager(config=config)
-    return _memory_manager
 
 
 # Request/Response schemas
@@ -149,7 +136,10 @@ def parse_memory_type(type_str: str) -> MemoryType:
 # API Endpoints
 
 @router.post("/add", response_model=MemoryResponse)
-async def add_memory(request: AddMemoryRequest) -> MemoryResponse:
+async def add_memory(
+    request: AddMemoryRequest,
+    memory_service: MemoryService = Depends(get_memory_service),
+) -> MemoryResponse:
     """
     Add a single memory directly.
 
@@ -157,9 +147,7 @@ async def add_memory(request: AddMemoryRequest) -> MemoryResponse:
     known facts or preferences you want to store explicitly.
     """
     try:
-        manager = get_memory_manager()
-
-        memory = manager.add_memory(
+        memory = memory_service.add_memory(
             content=request.content,
             memory_type=parse_memory_type(request.memory_type),
             user_id=request.user_id,
@@ -175,7 +163,10 @@ async def add_memory(request: AddMemoryRequest) -> MemoryResponse:
 
 
 @router.post("/add-from-messages", response_model=list[MemoryResponse])
-async def add_from_messages(request: AddFromMessagesRequest) -> list[MemoryResponse]:
+async def add_from_messages(
+    request: AddFromMessagesRequest,
+    memory_service: MemoryService = Depends(get_memory_service),
+) -> list[MemoryResponse]:
     """
     Extract and add memories from conversation messages.
 
@@ -183,9 +174,7 @@ async def add_from_messages(request: AddFromMessagesRequest) -> list[MemoryRespo
     from the conversation and stores them as memories.
     """
     try:
-        manager = get_memory_manager()
-
-        memories = manager.add(
+        memories = memory_service.add(
             messages=request.messages,
             query=request.query,
             user_id=request.user_id,
@@ -200,21 +189,22 @@ async def add_from_messages(request: AddFromMessagesRequest) -> list[MemoryRespo
 
 
 @router.post("/search", response_model=list[SearchResultResponse])
-async def search_memories(request: SearchMemoryRequest) -> list[SearchResultResponse]:
+async def search_memories(
+    request: SearchMemoryRequest,
+    memory_service: MemoryService = Depends(get_memory_service),
+) -> list[SearchResultResponse]:
     """
     Search for relevant memories.
 
     Uses vector similarity to find memories relevant to the query.
     """
     try:
-        manager = get_memory_manager()
-
         # Parse memory types if provided
         memory_types = None
         if request.memory_types:
             memory_types = [parse_memory_type(t) for t in request.memory_types]
 
-        results = manager.search(
+        results = memory_service.search(
             query=request.query,
             user_id=request.user_id,
             session_id=request.session_id,
@@ -235,11 +225,13 @@ async def search_memories(request: SearchMemoryRequest) -> list[SearchResultResp
 
 
 @router.get("/get/{memory_id}", response_model=MemoryResponse)
-async def get_memory(memory_id: str) -> MemoryResponse:
+async def get_memory(
+    memory_id: str,
+    memory_service: MemoryService = Depends(get_memory_service),
+) -> MemoryResponse:
     """Get a specific memory by ID."""
     try:
-        manager = get_memory_manager()
-        memory = manager.get(memory_id)
+        memory = memory_service.get(memory_id)
 
         if not memory:
             raise HTTPException(status_code=404, detail="Memory not found")
@@ -258,14 +250,13 @@ async def list_memories(
     session_id: str | None = Query(default=None, description="Filter by session"),
     memory_type: str | None = Query(default=None, description="Filter by type"),
     limit: int = Query(default=100, ge=1, le=1000, description="Maximum results"),
+    memory_service: MemoryService = Depends(get_memory_service),
 ) -> list[MemoryResponse]:
     """List memories for a user or session."""
     try:
-        manager = get_memory_manager()
-
         memory_types = [parse_memory_type(memory_type)] if memory_type else None
 
-        memories = manager.get_all(
+        memories = memory_service.get_all(
             user_id=user_id,
             session_id=session_id,
             memory_types=memory_types,
@@ -279,11 +270,14 @@ async def list_memories(
 
 
 @router.put("/update/{memory_id}", response_model=MemoryResponse)
-async def update_memory(memory_id: str, request: UpdateMemoryRequest) -> MemoryResponse:
+async def update_memory(
+    memory_id: str,
+    request: UpdateMemoryRequest,
+    memory_service: MemoryService = Depends(get_memory_service),
+) -> MemoryResponse:
     """Update an existing memory."""
     try:
-        manager = get_memory_manager()
-        memory = manager.get(memory_id)
+        memory = memory_service.get(memory_id)
 
         if not memory:
             raise HTTPException(status_code=404, detail="Memory not found")
@@ -296,7 +290,7 @@ async def update_memory(memory_id: str, request: UpdateMemoryRequest) -> MemoryR
         if request.metadata is not None:
             memory.metadata = request.metadata
 
-        success = manager.update(memory)
+        success = memory_service.update(memory)
         if not success:
             raise HTTPException(status_code=500, detail="Failed to update memory")
 
@@ -309,11 +303,13 @@ async def update_memory(memory_id: str, request: UpdateMemoryRequest) -> MemoryR
 
 
 @router.delete("/delete/{memory_id}")
-async def delete_memory(memory_id: str) -> dict[str, bool]:
+async def delete_memory(
+    memory_id: str,
+    memory_service: MemoryService = Depends(get_memory_service),
+) -> dict[str, bool]:
     """Delete a specific memory."""
     try:
-        manager = get_memory_manager()
-        success = manager.delete(memory_id)
+        success = memory_service.delete(memory_id)
 
         if not success:
             raise HTTPException(status_code=404, detail="Memory not found")
@@ -330,6 +326,7 @@ async def delete_memory(memory_id: str) -> dict[str, bool]:
 async def delete_all_memories(
     user_id: str | None = Query(default=None, description="Delete by user"),
     session_id: str | None = Query(default=None, description="Delete by session"),
+    memory_service: MemoryService = Depends(get_memory_service),
 ) -> dict[str, int]:
     """Delete all memories for a user or session."""
     try:
@@ -339,8 +336,7 @@ async def delete_all_memories(
                 detail="Must specify either user_id or session_id"
             )
 
-        manager = get_memory_manager()
-        count = manager.delete_all(user_id=user_id, session_id=session_id)
+        count = memory_service.delete_all(user_id=user_id, session_id=session_id)
 
         return {"deleted": count}
 
@@ -351,11 +347,12 @@ async def delete_all_memories(
 
 
 @router.get("/stats", response_model=StatsResponse)
-async def get_stats() -> StatsResponse:
+async def get_stats(
+    memory_service: MemoryService = Depends(get_memory_service),
+) -> StatsResponse:
     """Get memory system statistics."""
     try:
-        manager = get_memory_manager()
-        stats = manager.get_stats()
+        stats = memory_service.get_stats()
 
         return StatsResponse(
             total_memories=stats.total_memories,
@@ -371,11 +368,13 @@ async def get_stats() -> StatsResponse:
 
 
 @router.get("/profile/{user_id}", response_model=UserProfileResponse)
-async def get_user_profile(user_id: str) -> UserProfileResponse:
+async def get_user_profile(
+    user_id: str,
+    memory_service: MemoryService = Depends(get_memory_service),
+) -> UserProfileResponse:
     """Get a user's memory profile."""
     try:
-        manager = get_memory_manager()
-        profile = manager.get_user_profile(user_id)
+        profile = memory_service.get_user_profile(user_id)
 
         return UserProfileResponse(
             user_id=profile["user_id"],
@@ -394,6 +393,7 @@ async def get_memory_context(
     query: str = Query(..., description="Query to find relevant memories for"),
     user_id: str | None = Query(default=None, description="User identifier"),
     session_id: str | None = Query(default=None, description="Session identifier"),
+    memory_service: MemoryService = Depends(get_memory_service),
 ) -> dict[str, str]:
     """
     Get formatted memory context for a query.
@@ -402,8 +402,7 @@ async def get_memory_context(
     injected into prompts.
     """
     try:
-        manager = get_memory_manager()
-        context = manager.get_context(
+        context = memory_service.get_context(
             query=query,
             user_id=user_id,
             session_id=session_id,

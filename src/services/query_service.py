@@ -5,6 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Protocol
 
+from src.services.memory_service import (
+    MemoryService,
+    MemoryServiceProtocol,
+    RetrievedMemoryContext,
+    StoredMemoryResult,
+)
 from src.api.schemas import (
     FoldingStats,
     MemoryStats,
@@ -59,30 +65,32 @@ class QueryService:
         executor: QueryExecutor,
         memory_manager: Any | None = None,
         memory_manager_factory: Callable[[], Any] | None = None,
+        memory_service: MemoryServiceProtocol | None = None,
+        memory_service_factory: Callable[[], MemoryServiceProtocol | None] | None = None,
     ) -> None:
         self.executor = executor
         self.memory_manager = memory_manager
         self.memory_manager_factory = memory_manager_factory
+        self.memory_service = memory_service
+        self.memory_service_factory = memory_service_factory
 
     async def execute(self, request: QueryRequest) -> QueryResponse:
         """Run a query through the canonical execution path."""
-        memory_context = ""
-        memories_retrieved = 0
-        memories_added = 0
+        retrieved_memory = RetrievedMemoryContext(context="", memories_retrieved=0)
 
         if self._should_use_memory(request):
-            memory_context, memories_retrieved = self._load_memory_context(request)
+            retrieved_memory = self._retrieve_memory_context(request)
 
-        context = self._merge_memory_context(request.context, memory_context)
+        context = self._merge_memory_context(request.context, retrieved_memory.context)
         execution = await self.executor.execute(request, context)
 
         memory_stats = None
         if self._should_use_memory(request):
-            memories_added = self._store_memories(request, execution.result)
+            stored_memory = self._store_interaction(request, execution.result)
             memory_stats = MemoryStats(
-                memories_retrieved=memories_retrieved,
-                memories_added=memories_added,
-                memory_context_tokens=len(memory_context) // 4,
+                memories_retrieved=retrieved_memory.memories_retrieved,
+                memories_added=stored_memory.memories_added,
+                memory_context_tokens=retrieved_memory.memory_context_tokens,
             )
 
         return QueryResponse(
@@ -100,47 +108,45 @@ class QueryService:
     def _should_use_memory(self, request: QueryRequest) -> bool:
         return bool(request.memory_enabled and (request.user_id or request.session_id))
 
-    def _get_memory_manager(self) -> Any | None:
+    def _get_memory_service(self) -> MemoryServiceProtocol | None:
+        if self.memory_service is not None:
+            return self.memory_service
+
+        if self.memory_service_factory is not None:
+            self.memory_service = self.memory_service_factory()
+            return self.memory_service
+
         if self.memory_manager is None and self.memory_manager_factory is not None:
             self.memory_manager = self.memory_manager_factory()
-        return self.memory_manager
 
-    def _load_memory_context(self, request: QueryRequest) -> tuple[str, int]:
-        memory_manager = self._get_memory_manager()
-        if memory_manager is None:
-            return "", 0
+        if self.memory_manager is not None:
+            self.memory_service = MemoryService(self.memory_manager)
+            return self.memory_service
 
-        memory_context = memory_manager.get_context(
+        return None
+
+    def _retrieve_memory_context(self, request: QueryRequest) -> RetrievedMemoryContext:
+        memory_service = self._get_memory_service()
+        if memory_service is None:
+            return RetrievedMemoryContext(context="", memories_retrieved=0)
+
+        return memory_service.retrieve_for_query(
             query=request.query,
             user_id=request.user_id,
             session_id=request.session_id,
         )
 
-        if not memory_context:
-            return "", 0
+    def _store_interaction(self, request: QueryRequest, result: str) -> StoredMemoryResult:
+        memory_service = self._get_memory_service()
+        if memory_service is None:
+            return StoredMemoryResult(memories_added=0)
 
-        search_results = memory_manager.search(
+        return memory_service.store_interaction(
             query=request.query,
+            response=result,
             user_id=request.user_id,
             session_id=request.session_id,
         )
-        return memory_context, len(search_results)
-
-    def _store_memories(self, request: QueryRequest, result: str) -> int:
-        memory_manager = self._get_memory_manager()
-        if memory_manager is None:
-            return 0
-
-        stored = memory_manager.add(
-            messages=[
-                {"role": "user", "content": request.query},
-                {"role": "assistant", "content": result},
-            ],
-            query=request.query,
-            user_id=request.user_id,
-            session_id=request.session_id,
-        )
-        return len(stored)
 
     def _merge_memory_context(
         self,
