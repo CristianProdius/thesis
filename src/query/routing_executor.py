@@ -34,8 +34,7 @@ class RoutingQueryExecutor:
 
     def _requires_legacy_executor(self, request: QueryRequest) -> bool:
         return bool(
-            request.fold_enabled
-            or request.recursive_model is not None
+            request.recursive_model is not None
             or request.max_iterations != self._DEFAULT_MAX_ITERATIONS
             or request.verbose
         )

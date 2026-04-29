@@ -9,6 +9,7 @@ import pytest
 
 from src.api.schemas import FoldingStats, QueryRequest
 from src.services import ModelUsage, QueryExecutionResult
+from src.query.dspy_executor import DspyQueryExecutor
 
 
 def _load_query_module():
@@ -19,8 +20,104 @@ def _load_query_module():
 
 
 @pytest.mark.asyncio
-async def test_routing_executor_routes_fold_enabled_requests_to_legacy_executor():
-    """Fold-enabled requests should not be silently executed by the DSPy path."""
+async def test_dspy_executor_folds_context_when_request_enables_folding():
+    """DSPy execution should consume folded context and expose folding stats."""
+    folded_stats = FoldingStats(
+        sessions_used=2,
+        total_original_tokens=3000,
+        current_tokens=900,
+        compression_ratio=3.33,
+        summaries_count=1,
+    )
+
+    class StubFoldingService:
+        def __init__(self) -> None:
+            self.calls: list[dict[str, object]] = []
+
+        async def fold_context(self, request: QueryRequest, context):
+            self.calls.append({"request": request, "context": context})
+            return SimpleNamespace(context="folded context", stats=folded_stats)
+
+    class StubPredictor:
+        def __init__(self) -> None:
+            self.calls: list[dict[str, str]] = []
+
+        def __call__(self, *, context: str, query: str):
+            self.calls.append({"context": context, "query": query})
+            return SimpleNamespace(answer="folded answer")
+
+    folding_service = StubFoldingService()
+    predictor = StubPredictor()
+    executor = DspyQueryExecutor(
+        lm_factory=lambda request: object(),
+        predictor_factory=lambda: predictor,
+        folding_service=folding_service,
+    )
+    request = QueryRequest(
+        context="original context",
+        query="query",
+        fold_enabled=True,
+    )
+
+    result = await executor.execute(request, request.context)
+
+    assert result.result == "folded answer"
+    assert result.folding == folded_stats
+    assert folding_service.calls == [{"request": request, "context": "original context"}]
+    assert predictor.calls == [{"context": "folded context", "query": "query"}]
+
+
+@pytest.mark.asyncio
+async def test_dspy_executor_skips_folding_service_when_request_disables_folding():
+    """DSPy execution should not touch the folding boundary for disabled folding."""
+
+    class StubFoldingService:
+        async def fold_context(self, request: QueryRequest, context):
+            raise AssertionError("fold_context should not be called")
+
+    class StubPredictor:
+        def __init__(self) -> None:
+            self.calls: list[dict[str, str]] = []
+
+        def __call__(self, *, context: str, query: str):
+            self.calls.append({"context": context, "query": query})
+            return SimpleNamespace(answer="plain answer")
+
+    predictor = StubPredictor()
+    executor = DspyQueryExecutor(
+        lm_factory=lambda request: object(),
+        predictor_factory=lambda: predictor,
+        folding_service=StubFoldingService(),
+    )
+    request = QueryRequest(
+        context={"key": "value"},
+        query="query",
+        fold_enabled=False,
+    )
+
+    result = await executor.execute(request, request.context)
+
+    assert result.result == "plain answer"
+    assert result.folding is None
+    assert predictor.calls == [{"context": '{\n  "key": "value"\n}', "query": "query"}]
+
+
+def test_dspy_executor_default_folding_service_uses_model_backed_summarizer():
+    """Default fold-enabled DSPy routing must not use the lossy local fallback."""
+    executor = DspyQueryExecutor(
+        lm_factory=lambda request: object(),
+        predictor_factory=lambda: object(),
+    )
+
+    summarizer = executor._folding_service._summarizer
+
+    assert "_summarize_locally" not in getattr(summarizer, "__qualname__", "")
+    assert "Dspy" in type(summarizer).__name__
+
+
+@pytest.mark.asyncio
+async def test_routing_executor_routes_simple_fold_enabled_requests_to_dspy_executor():
+    """Simple fold-enabled requests should use DSPy folding, not legacy routing."""
     module = _load_query_module()
 
     class StubExecutor:
@@ -46,7 +143,7 @@ async def test_routing_executor_routes_fold_enabled_requests_to_legacy_executor(
                     current_tokens=1000,
                     compression_ratio=4.0,
                     summaries_count=1,
-                ) if self.name == "legacy" else None,
+                ) if self.name == "dspy" else None,
             )
 
     dspy_executor = StubExecutor("dspy")
@@ -63,10 +160,10 @@ async def test_routing_executor_routes_fold_enabled_requests_to_legacy_executor(
 
     result = await executor.execute(request, request.context)
 
-    assert result.result == "legacy-result"
+    assert result.result == "dspy-result"
     assert result.folding is not None
-    assert len(dspy_executor.calls) == 0
-    assert len(legacy_executor.calls) == 1
+    assert len(dspy_executor.calls) == 1
+    assert len(legacy_executor.calls) == 0
 
 
 @pytest.mark.asyncio
