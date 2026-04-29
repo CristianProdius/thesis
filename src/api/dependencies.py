@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 
 from src.config import Settings, settings
 from src.memory import MemoryConfig, MemoryManager
@@ -67,6 +67,14 @@ def get_memory_service(
     return _memory_service
 
 
+def get_query_memory_service(request: Request) -> MemoryCrudServiceProtocol | None:
+    """Resolve an overridden memory service for query orchestration, otherwise stay lazy."""
+    override = request.app.dependency_overrides.get(get_memory_service)
+    if override is None:
+        return None
+    return override()
+
+
 def get_folding_service() -> ContextFoldingService:
     """Get or create the shared context folding service."""
     global _folding_service
@@ -126,13 +134,18 @@ def get_query_executor(
 
 def get_query_service(
     query_executor: Annotated[RoutingQueryExecutor | None, Depends(get_query_executor)] = None,
+    memory_service: Annotated[
+        MemoryCrudServiceProtocol | None,
+        Depends(get_query_memory_service),
+    ] = None,
 ) -> QueryServiceProtocol:
     """Get or create the canonical query service."""
     global _query_service
-    if query_executor is not None:
+    if query_executor is not None or memory_service is not None:
         return QueryService(
-            executor=query_executor,
-            memory_service_factory=get_memory_service,
+            executor=query_executor or get_query_executor(),
+            memory_service=memory_service,
+            memory_service_factory=None if memory_service is not None else get_memory_service,
         )
 
     if _query_service is None:

@@ -9,9 +9,77 @@ from fastapi.testclient import TestClient
 
 from src.api import dependencies, memory_routes, routes
 from src.config import Settings
+from src.main import app
 from src.memory import MemoryConfig
 from src.query import DspyQueryExecutor, LegacyRlmQueryExecutor, RoutingQueryExecutor
-from src.services import ContextFoldingService
+from src.services import (
+    ContextFoldingService,
+    ModelUsage,
+    QueryExecutionResult,
+    RetrievedMemoryContext,
+    StoredMemoryResult,
+)
+
+
+class RecordingQueryExecutor:
+    """Deterministic query executor for route-level dependency tests."""
+
+    def __init__(self) -> None:
+        self.contexts: list[object] = []
+
+    async def execute(self, request, context):
+        self.contexts.append(context)
+        return QueryExecutionResult(
+            result="query-result",
+            execution_time=0.01,
+            usage={
+                "openai/gpt-4o-mini": ModelUsage(
+                    total_calls=1,
+                    total_input_tokens=2,
+                    total_output_tokens=3,
+                )
+            },
+        )
+
+
+class RecordingMemoryService:
+    """Memory service fake that records query orchestration calls."""
+
+    def __init__(self) -> None:
+        self.retrieve_calls: list[dict[str, str | None]] = []
+        self.store_calls: list[dict[str, str | None]] = []
+
+    def retrieve_for_query(
+        self,
+        query: str,
+        user_id: str | None,
+        session_id: str | None,
+    ) -> RetrievedMemoryContext:
+        self.retrieve_calls.append(
+            {"query": query, "user_id": user_id, "session_id": session_id}
+        )
+        return RetrievedMemoryContext(
+            context="memory context from override",
+            memories_retrieved=1,
+            memory_context_tokens=4,
+        )
+
+    def store_interaction(
+        self,
+        query: str,
+        response: str,
+        user_id: str | None,
+        session_id: str | None,
+    ) -> StoredMemoryResult:
+        self.store_calls.append(
+            {
+                "query": query,
+                "response": response,
+                "user_id": user_id,
+                "session_id": session_id,
+            }
+        )
+        return StoredMemoryResult(memories_added=1)
 
 
 def test_settings_override_flows_to_memory_config_dependency():
@@ -96,6 +164,59 @@ def test_explicit_dependency_graph_accepts_lower_level_overrides_without_private
         "uses_folding_override": True,
         "vllm_base_url": "http://override-vllm",
     }
+
+
+def test_memory_enabled_query_uses_overridden_memory_service(monkeypatch):
+    """Memory-enabled query requests should receive memory service through FastAPI DI."""
+    query_executor = RecordingQueryExecutor()
+    memory_service = RecordingMemoryService()
+
+    class FailingMemoryManager:
+        def __init__(self, *args, **kwargs) -> None:
+            raise AssertionError("real MemoryManager constructed")
+
+    monkeypatch.setattr(dependencies, "MemoryManager", FailingMemoryManager)
+    app.dependency_overrides[dependencies.get_query_executor] = lambda: query_executor
+    app.dependency_overrides[dependencies.get_memory_service] = lambda: memory_service
+
+    try:
+        response = TestClient(app).post(
+            "/api/v1/query",
+            json={
+                "context": "request context",
+                "query": "memory-aware query",
+                "user_id": "user-123",
+                "memory_enabled": True,
+                "fold_enabled": False,
+            },
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json()["memory"] == {
+        "memories_retrieved": 1,
+        "memories_added": 1,
+        "memory_context_tokens": 4,
+    }
+    assert memory_service.retrieve_calls == [
+        {
+            "query": "memory-aware query",
+            "user_id": "user-123",
+            "session_id": None,
+        }
+    ]
+    assert memory_service.store_calls == [
+        {
+            "query": "memory-aware query",
+            "response": "query-result",
+            "user_id": "user-123",
+            "session_id": None,
+        }
+    ]
+    assert query_executor.contexts == [
+        "memory context from override\n\n---\n\nrequest context"
+    ]
 
 
 def test_query_route_is_typed_against_route_facing_protocol():
