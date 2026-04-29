@@ -162,6 +162,35 @@ class TestContextFoldingService:
         assert folded.stats.compression_ratio > 1.0
 
     @pytest.mark.asyncio
+    async def test_folding_list_context_preserves_rolled_back_latest_messages(self):
+        summarizer_calls = []
+
+        async def summarizer(messages):
+            summarizer_calls.append(messages)
+            return "<summary>Earlier context summary</summary>"
+
+        service = ContextFoldingService(summarizer=summarizer)
+        request = QueryRequest(
+            context=[
+                {"role": "system", "content": "system context"},
+                {"role": "user", "content": "word " * 1500},
+                {"role": "assistant", "content": "ASSISTANT_TAIL_SENTINEL"},
+                {"role": "user", "content": "USER_TAIL_SENTINEL"},
+            ],
+            query="query",
+            fold_enabled=True,
+            max_tokens=1000,
+        )
+
+        folded = await service.fold_context(request, request.context)
+
+        assert "Earlier context summary" in folded.context
+        assert "ASSISTANT_TAIL_SENTINEL" in folded.context
+        assert "USER_TAIL_SENTINEL" in folded.context
+        assert "ASSISTANT_TAIL_SENTINEL" not in str(summarizer_calls[0])
+        assert "USER_TAIL_SENTINEL" not in str(summarizer_calls[0])
+
+    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         ("workflow", "prompt_marker"),
         [

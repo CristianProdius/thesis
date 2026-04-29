@@ -83,8 +83,9 @@ class ContextFoldingService:
             )
 
         folded_messages = await engine.fold(messages)
-        engine.state.current_tokens = engine.count_tokens(folded_messages)
-        return self.recover_folded_state(folded_messages, engine.get_stats())
+        folded_context = folded_messages + self._rolled_back_messages(messages)
+        engine.state.current_tokens = engine.count_tokens(folded_context)
+        return self.recover_folded_state(folded_context, engine.get_stats())
 
     def count_tokens(
         self,
@@ -149,6 +150,9 @@ class ContextFoldingService:
         if isinstance(context, str):
             return [{"role": "user", "content": context}]
         return [{"role": "user", "content": self._serialize_context(context)}]
+
+    def _rolled_back_messages(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return messages[-2:] if len(messages) > 2 else []
 
     def _serialize_context(
         self,
