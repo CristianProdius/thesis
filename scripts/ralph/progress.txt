@@ -21,6 +21,15 @@ Started: 2026-04-29
 - `ScenarioInput` supports memory fake configuration via `memory_context`, `memory_retrieved_count`, `memory_context_tokens`, `memory_added_count` fields.
 - `ScenarioRunner.run()` captures both folding and memory stats from `QueryResponse` into `FoldingRecord` and `MemoryRecord` respectively.
 - Memory scope in `MemoryRecord` is derived from `user_id` (preferred) or `session_id` in the scenario input.
+- Combined scenarios live in `benchmarks/scenarios_combined.py`; use `build_combined_inputs()` to get ready-to-run inputs for folding+memory interaction tests.
+- Robustness scenarios live in `benchmarks/scenarios_robustness.py`; use `build_robustness_cases()` to get `RobustnessCase` objects with expected verdicts and pre-configured failing services.
+- For failure-mode testing, use `_make_failing_service(executor_failure=..., memory_failure=..., memory_factory_failure=...)` to build services with specific error behaviors.
+- Evaluation runner CLI lives in `benchmarks/eval_runner.py`; run with `.venv/bin/python -m benchmarks.eval_runner` (offline by default, `--mode live` rejected).
+- Use `collect_inputs(categories, run_id, scenario_ids)` to gather filtered scenario inputs from all builders; `collect_robustness_cases()` for robustness cases.
+- Artifacts are written to `artifacts/evaluation/<run-id>/` with `results.json`, `results.jsonl`, `metadata.json`, and `summary.md`.
+- Smoke scripts live in `scripts/`; run with `.venv/bin/python scripts/smoke_import.py` and `.venv/bin/python scripts/smoke_api.py` (both offline-safe).
+- Sample artifacts are committed under `artifacts/evaluation/sample-offline/`; regenerate with `.venv/bin/python -m benchmarks.eval_runner --run-id sample-offline --output-dir artifacts/evaluation/sample-offline`.
+- Secret-pattern checks in artifacts should target actual values (`sk-`, `Bearer `) not env var name references that appear in robustness error messages.
 
 ---
 
@@ -98,5 +107,131 @@ Started: 2026-04-29
   - When both `user_id` and `session_id` are set, `MemoryRecord.scope` uses the `user_id` (user scope takes precedence for the display label)
   - Adding new trace steps (memory stats, flow) doesn't break folding tests because they use `any(... in step for step in steps)` pattern
   - All 226 tests pass (177 existing + 49 new); no live provider calls
+---
+
+## 2026-04-29 - US-007
+- Added `benchmarks/scenarios_combined.py` with 2 combined scenario definitions: folding+memory on long context, and folding+memory multi-session continuity
+- Created `tests/test_scenarios_combined.py` with 38 tests covering definitions, input builders, both execution paths, context source distinction, service interaction verification, determinism, and offline guarantees
+- Files changed: `benchmarks/scenarios_combined.py`, `tests/test_scenarios_combined.py`
+- **Learnings for future iterations:**
+  - `ScenarioCategory.COMBINED` was already defined in `eval_models.py`; no enum changes needed
+  - The runner already captures both folding and memory stats from `QueryResponse` — combined scenarios just need both `fold_enabled=True` and `memory_enabled=True` with appropriate scope IDs
+  - Folding stats represent active context window compression; memory stats represent retrieved memory context tokens — they are tracked independently in the result record
+  - Memory retrieval happens before execution even when folding is active; the `retrieve_calls` / `store_calls` lists on `FakeMemoryService` confirm this ordering in combined scenarios
+  - All 264 tests pass (226 existing + 38 new); no live provider calls
+---
+
+## 2026-04-29 - US-008
+- Added `benchmarks/scenarios_robustness.py` with 7 robustness scenario definitions: missing credentials, invalid vLLM URL, storage construction failure, malformed payload, provider exception, disabled folding, disabled memory
+- Introduced `RobustnessCase` dataclass pairing `ScenarioInput` with expected verdict and optional pre-configured failing service
+- Created `tests/test_scenarios_robustness.py` with 35 tests covering definitions, case builders, failure execution, bypass execution, structured output, determinism, and offline guarantees
+- Files changed: `benchmarks/scenarios_robustness.py`, `tests/test_scenarios_robustness.py`
+- **Learnings for future iterations:**
+  - Failure scenarios use `_make_failing_service()` to build a `QueryService` with fakes configured to raise specific exceptions; pass the service to `runner.run(..., service=...)`
+  - Storage construction failure uses `memory_service_factory` that raises — the factory only triggers when `_should_use_memory()` is True (requires `memory_enabled=True` + scope id)
+  - Bypass scenarios (disabled folding/memory) use the default runner with no custom service — they just set `fold_enabled=False` or `memory_enabled=False`
+  - The `ScenarioRunner` exception handler captures `type(exc).__name__` and `str(exc)` in trace and notes — tests can assert on both
+  - `ScenarioCategory.ROBUSTNESS` was already defined in `eval_models.py`; no enum changes needed
+  - All 299 tests pass (264 existing + 35 new); no live provider calls
+---
+
+## 2026-04-29 - US-009
+- Created `benchmarks/eval_runner.py` with offline-first CLI: `--mode offline` (default), `--category`, `--scenario`, `--output-dir`, `--run-id`
+- CLI rejects `--mode live` with exit code 1; collects inputs from all scenario builders (baseline, long_context, folding, memory, combined, robustness)
+- Writes 4 artifact files to `artifacts/evaluation/<run-id>/`: `results.json`, `results.jsonl`, `metadata.json`, `summary.md`
+- Malformed payload robustness case handled separately with Pydantic validation error catching
+- Created `tests/test_eval_runner.py` with 39 tests covering run ID generation, input collection, robustness cases, async evaluation, artifact writing, markdown generation, CLI parser, CLI main(), and offline guarantees
+- Files changed: `benchmarks/eval_runner.py`, `tests/test_eval_runner.py`
+- **Learnings for future iterations:**
+  - `collect_inputs()` must deduplicate by scenario_id because `build_all_inputs()` includes both baseline and long_context categories
+  - `build_robustness_cases()` returns 6 cases; `build_malformed_payload_case()` is separate — total 7 robustness cases
+  - Robustness cases need special handling: failure cases have `.service` pre-configured, malformed payload catches Pydantic ValidationError before runner
+  - The `_DEFAULT_ARTIFACT_ROOT` uses a relative path so `monkeypatch.chdir()` in tests redirects output correctly
+  - Ruff catches F541 (f-strings without placeholders) — avoid f-prefix on static table header strings
+  - All 338 tests pass (299 existing + 39 new); no live provider calls
+---
+
+## 2026-04-29 - US-010
+- Added `scripts/smoke_import.py` — imports all 27 key modules (src.*, benchmarks.*) and reports success/failure
+- Added `scripts/smoke_api.py` — boots FastAPI app with `FakeQueryExecutor` and `FakeMemoryService` via dependency overrides, runs 13 checks across health, root, query, and validation endpoints
+- Added `tests/test_smoke_scripts.py` with 12 tests: exit code, output content, importability, and offline guarantees (stripped provider env vars)
+- Files changed: `scripts/smoke_import.py`, `scripts/smoke_api.py`, `tests/test_smoke_scripts.py`
+- **Learnings for future iterations:**
+  - Smoke scripts use `sys.exit(main())` pattern so they double as importable modules and CLI tools
+  - `FakeQueryExecutor` and `FakeMemoryService` from `benchmarks.fakes` work directly with `QueryService` constructor for dependency override — no need for a test mode flag
+  - Subprocess-based tests (`_run_script`) run each script in isolation; use `timeout=30` to prevent hangs
+  - Offline guarantee tests strip `OPENAI`, `ANTHROPIC`, `OPENROUTER` keys from env — scripts must not depend on them
+  - All 350 tests pass (338 existing + 12 new); no live provider calls
+---
+
+## 2026-04-29 - US-011
+- Created `docs/evaluation/README.md` describing offline and live evaluation modes, CLI usage, scenario categories (23 scenarios across 6 categories), artifact schema, reproducibility, and thesis citation guidance
+- Created `docs/evaluation/research-mapping.md` mapping implementation to RLM, Context Folding, MemGPT, Mem0, A-MEM, and Lost-in-the-Middle research concepts with implementation tables and evaluation coverage
+- Both docs explicitly state overnight automation does not execute paid live benchmarks
+- Files changed: `docs/evaluation/README.md`, `docs/evaluation/research-mapping.md`
+- **Learnings for future iterations:**
+  - Evaluation docs are pure documentation — no code changes, no new tests needed
+  - The research mapping benefits from reading the actual service protocols and executor implementations, not just the scenario modules
+  - `QueryService` is the key orchestrator that ties all research concepts together: RLM (executor), folding (compression), memory (retrieval/storage)
+  - The distinction between FOLDING (active compression) and LONG_CONTEXT (position sensitivity) categories is important for the thesis narrative
+  - All 350 tests pass; no code changes in this story
+---
+
+## 2026-04-29 - US-012
+- Updated `.github/workflows/ci.yml` to run ruff lint, compileall, pytest, and offline evaluation smoke (baseline category)
+- Added `PYTHONPYCACHEPREFIX` env var at job level for CI caching
+- Updated `README.md` with a "Verification commands" section matching CI steps, noting no credentials required
+- Files changed: `.github/workflows/ci.yml`, `README.md`
+- **Learnings for future iterations:**
+  - CI uses `/tmp/ci-pycache` for PYTHONPYCACHEPREFIX (Linux); local dev uses `/private/tmp/codex-pycache` (macOS)
+  - The offline eval smoke uses `--category baseline` to keep CI fast (3 scenarios); full offline run covers all 23
+  - No provider credentials needed: ruff, compileall, pytest, and offline eval all work without OPENAI/ANTHROPIC keys
+  - All 350 tests pass; all 4 CI steps pass locally
+---
+
+## 2026-04-29 - US-013
+- Updated `README.md` with architecture overview (ASCII diagram + source layout table), expanded setup (prerequisites, fresh clone, configuration table), offline evaluation section, live benchmarks (manual only) section, and troubleshooting table
+- Updated `.env.example` with `DEFAULT_BACKEND`, `MEMORY_STORAGE_PATH`, and `OPENROUTER_API_KEY` variables plus comments clarifying live-only vs offline usage
+- Created `docs/runbooks/release-checklist.md` with pre-release verification, PRD check, repo state review, push, post-push, and live benchmark sections
+- All docs explicitly state live benchmarks are manual and disabled by default
+- Files changed: `README.md`, `.env.example`, `docs/runbooks/release-checklist.md`
+- **Learnings for future iterations:**
+  - `src/config.py` is the single source of truth for all environment variables and their defaults — use it to generate accurate configuration tables
+  - `DEFAULT_BACKEND` was missing from the old `.env.example` but is used by `Settings` — always cross-check config.py when updating env templates
+  - The release checklist mirrors the CI steps plus the full offline eval suite (all 23 scenarios, not just the baseline smoke)
+  - All 350 tests pass; no code changes in this story
+---
+
+## 2026-04-29 - US-014
+- Ran offline evaluation runner with `--run-id sample-offline` to generate deterministic sample artifacts (23 scenarios across all 6 categories)
+- Committed sample artifacts under `artifacts/evaluation/sample-offline/`: `results.json`, `results.jsonl`, `metadata.json`, `summary.md`
+- Created `tests/test_sample_artifacts.py` with 39 tests covering: artifact existence, results.json schema, results.jsonl schema, metadata.json schema, summary.md structure, no-secrets validation, fresh generated output schema, category coverage, CLI output schema, and no-live-provider-output checks
+- Files changed: `artifacts/evaluation/sample-offline/*` (4 new), `tests/test_sample_artifacts.py` (new)
+- **Learnings for future iterations:**
+  - Robustness scenario error messages mention env var names like `OPENAI_API_KEY` as instructions — secret-pattern checks should target actual secret values (`sk-`, `Bearer `) not env var name references
+  - `FakeQueryExecutor` reports usage under `fake-model` — checking for no real model usage means checking model names, not asserting empty usage dicts
+  - Sample artifacts contain environment-specific data (git SHA, timestamp, platform) that changes each run — tests validate schema structure and value constraints, not exact values
+  - The `--run-id` flag on eval_runner is key for reproducible artifact directory names
+  - All 389 tests pass (350 existing + 39 new); no live provider calls
+---
+
+## 2026-04-29 - US-015
+- Final release verification: all quality gates pass
+- Verification results:
+  - `pytest -q`: 389 passed (20 warnings, all from upstream deps)
+  - `ruff check src tests benchmarks`: All checks passed!
+  - `compileall src benchmarks`: Clean compilation
+  - Offline eval smoke (`--category baseline`): 3/3 scenarios passed, 100% pass rate
+- Intentionally untracked files documented:
+  - `scripts/ralph/.last-branch` — ralph agent state file
+  - `scripts/ralph/caffeinate.log` — ralph agent session log
+  - `scripts/ralph/session.log` — ralph agent session log
+  - `uv.lock` — uv lock file (per PRD: leave untouched)
+- All 14 previous stories (US-001 through US-014) confirmed `passes: true`
+- Files changed: `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- **Learnings for future iterations:**
+  - The 20 pytest warnings are all from upstream dependencies (Pydantic V2 deprecation, DSPy, FastAPI lifespan) — not from project code
+  - `git status` shows `ahead 22` commits from origin/main — all local, ready for manual push by project owner
+  - No code changes needed for final verification; the story is purely a gate-check
 ---
 
