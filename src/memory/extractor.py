@@ -6,7 +6,6 @@ Uses structured prompts to identify important information worth remembering.
 
 import json
 import re
-from typing import Any
 
 from src.memory.schemas import (
     ConversationTurn,

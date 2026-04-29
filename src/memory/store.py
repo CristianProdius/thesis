@@ -287,7 +287,7 @@ class MemoryStore:
         if memory_types:
             where_filter["memory_type"] = {"$in": [t.value for t in memory_types]}
         if levels:
-            where_filter["level"] = {"$in": [l.value for l in levels]}
+            where_filter["level"] = {"$in": [lv.value for lv in levels]}
 
         # Query ChromaDB
         results = self.collection.query(
@@ -343,7 +343,7 @@ class MemoryStore:
         if levels:
             placeholders = ",".join("?" * len(levels))
             query += f" AND level IN ({placeholders})"
-            params.extend([l.value for l in levels])
+            params.extend([lv.value for lv in levels])
 
         query += " ORDER BY importance DESC, created_at DESC LIMIT ?"
         params.append(limit)

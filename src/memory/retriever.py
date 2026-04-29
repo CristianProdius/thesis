@@ -4,7 +4,7 @@ Memory retriever for finding relevant memories for a query.
 Combines vector similarity search with importance-based ranking.
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 
 from src.memory.extractor import EmbeddingGenerator
