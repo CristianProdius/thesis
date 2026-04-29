@@ -1,0 +1,1076 @@
+{
+  "metadata": {
+    "run_id": "sample-offline",
+    "mode": "offline",
+    "timestamp": "2026-04-29T20:02:03.994573+00:00",
+    "git_sha": "5cbe39f",
+    "git_dirty": true,
+    "python_version": "3.12.13 (main, Mar  3 2026, 15:35:03) [Clang 21.1.4 ]",
+    "platform": "macOS-26.4.1-arm64-arm-64bit"
+  },
+  "summary": {
+    "total": 23,
+    "passed": 18,
+    "failed": 0,
+    "errors": 5,
+    "pass_rate": 0.782608695652174
+  },
+  "results": [
+    {
+      "result_id": "cf015a1c97c3",
+      "scenario": {
+        "scenario_id": "baseline-simple-qa",
+        "title": "Simple QA",
+        "category": "baseline",
+        "description": "Single-fact question answerable from short context.",
+        "tags": [
+          "baseline",
+          "qa",
+          "short-context"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 3.0374969355762005e-05,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Simple QA",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.023985+00:00"
+    },
+    {
+      "result_id": "026cba4d7ca6",
+      "scenario": {
+        "scenario_id": "baseline-multi-fact",
+        "title": "Multi-fact extraction",
+        "category": "baseline",
+        "description": "Extract multiple facts from a structured context paragraph.",
+        "tags": [
+          "baseline",
+          "extraction",
+          "multi-fact"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 5.375011824071407e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Multi-fact extraction",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024008+00:00"
+    },
+    {
+      "result_id": "9667f8fc28ed",
+      "scenario": {
+        "scenario_id": "baseline-multi-hop",
+        "title": "Multi-hop reasoning",
+        "category": "baseline",
+        "description": "Answer requires combining two separate facts from context.",
+        "tags": [
+          "baseline",
+          "reasoning",
+          "multi-hop"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 3.6249984987080097e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Multi-hop reasoning",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024019+00:00"
+    },
+    {
+      "result_id": "3c1f54185e33",
+      "scenario": {
+        "scenario_id": "long-context-needle-start",
+        "title": "Needle at start",
+        "category": "long_context",
+        "description": "Target fact placed at the beginning of a long context.",
+        "tags": [
+          "long-context",
+          "needle",
+          "position-start"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 2.249958924949169e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Needle at start",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024030+00:00"
+    },
+    {
+      "result_id": "adc818030693",
+      "scenario": {
+        "scenario_id": "long-context-needle-middle",
+        "title": "Needle at middle",
+        "category": "long_context",
+        "description": "Target fact placed in the middle of a long context.",
+        "tags": [
+          "long-context",
+          "needle",
+          "position-middle"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 2.167013008147478e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Needle at middle",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024037+00:00"
+    },
+    {
+      "result_id": "b76eb8d8d1da",
+      "scenario": {
+        "scenario_id": "long-context-needle-end",
+        "title": "Needle at end",
+        "category": "long_context",
+        "description": "Target fact placed at the end of a long context.",
+        "tags": [
+          "long-context",
+          "needle",
+          "position-end"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 1.9589788280427456e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Needle at end",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024043+00:00"
+    },
+    {
+      "result_id": "3dbdbf9c40c9",
+      "scenario": {
+        "scenario_id": "folding-disabled",
+        "title": "Folding disabled",
+        "category": "folding",
+        "description": "Folding explicitly disabled; context is passed to the model at full length (long-context scaling, not context folding).",
+        "tags": [
+          "folding",
+          "disabled",
+          "bypass"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 1.7909915186464787e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Folding disabled",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024048+00:00"
+    },
+    {
+      "result_id": "fdb69cfd277c",
+      "scenario": {
+        "scenario_id": "folding-below-threshold",
+        "title": "Folding below threshold",
+        "category": "folding",
+        "description": "Folding enabled but context is under the token threshold; the engine reports stats with compression_ratio=1.0 and zero summaries.",
+        "tags": [
+          "folding",
+          "below-threshold",
+          "no-compression"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 2.374988980591297e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": {
+        "sessions_used": 1,
+        "total_original_tokens": 500,
+        "current_tokens": 500,
+        "compression_ratio": 1.0,
+        "summaries_count": 0
+      },
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Folding below threshold",
+          "QueryService.execute() called with fakes",
+          "Folding enabled (workflow=general)",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "Folding stats: 1 sessions, 500\u2192500 tokens (ratio=1.00), 0 summaries",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024059+00:00"
+    },
+    {
+      "result_id": "3cc764a41244",
+      "scenario": {
+        "scenario_id": "folding-above-threshold",
+        "title": "Folding above threshold",
+        "category": "folding",
+        "description": "Folding enabled and context exceeds the threshold; the engine compresses context, reducing tokens with a measurable ratio.",
+        "tags": [
+          "folding",
+          "above-threshold",
+          "compression"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 2.04198295250535e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": {
+        "sessions_used": 3,
+        "total_original_tokens": 50000,
+        "current_tokens": 20000,
+        "compression_ratio": 0.4,
+        "summaries_count": 2
+      },
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Folding above threshold",
+          "QueryService.execute() called with fakes",
+          "Folding enabled (workflow=general)",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "Folding stats: 3 sessions, 50000\u219220000 tokens (ratio=0.40), 2 summaries",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024068+00:00"
+    },
+    {
+      "result_id": "4798e626929f",
+      "scenario": {
+        "scenario_id": "folding-workflow-code",
+        "title": "Workflow-specific folding (code)",
+        "category": "folding",
+        "description": "Folding with fold_workflow='code'; verifies workflow-specific compression is requested and stats are emitted.",
+        "tags": [
+          "folding",
+          "workflow",
+          "code"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 1.8750433810055256e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": {
+        "sessions_used": 2,
+        "total_original_tokens": 30000,
+        "current_tokens": 12000,
+        "compression_ratio": 0.4,
+        "summaries_count": 1
+      },
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Workflow-specific folding (code)",
+          "QueryService.execute() called with fakes",
+          "Folding enabled (workflow=code)",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "Folding stats: 2 sessions, 30000\u219212000 tokens (ratio=0.40), 1 summaries",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024074+00:00"
+    },
+    {
+      "result_id": "55312a9b5c30",
+      "scenario": {
+        "scenario_id": "memory-disabled",
+        "title": "Memory disabled",
+        "category": "memory",
+        "description": "Memory explicitly disabled; no retrieval or storage occurs. The query executes with only the provided context.",
+        "tags": [
+          "memory",
+          "disabled",
+          "bypass"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 1.834006980061531e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Memory disabled",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024080+00:00"
+    },
+    {
+      "result_id": "e53272110562",
+      "scenario": {
+        "scenario_id": "memory-user-scope",
+        "title": "Memory with user scope",
+        "category": "memory",
+        "description": "Memory enabled with user_id scope. Retrieves prior memories for the user, augments context, and stores the interaction.",
+        "tags": [
+          "memory",
+          "user-scope",
+          "retrieval",
+          "storage"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 1.2832984793931246e-05,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": {
+        "memories_retrieved": 2,
+        "memories_added": 1,
+        "memory_context_tokens": 85,
+        "scope": "user=user-alice"
+      },
+      "trace": {
+        "steps": [
+          "Scenario: Memory with user scope",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory enabled (user_id=user-alice)",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "Memory stats: 2 retrieved, 1 added, 85 context tokens (scope=user=user-alice)",
+          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024100+00:00"
+    },
+    {
+      "result_id": "2a7cbca7704e",
+      "scenario": {
+        "scenario_id": "memory-session-scope",
+        "title": "Memory with session scope",
+        "category": "memory",
+        "description": "Memory enabled with session_id scope. Retrieves prior memories for the session, augments context, and stores the interaction.",
+        "tags": [
+          "memory",
+          "session-scope",
+          "retrieval",
+          "storage"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 5.541020072996616e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": {
+        "memories_retrieved": 1,
+        "memories_added": 1,
+        "memory_context_tokens": 60,
+        "scope": "session=sess-debug-42"
+      },
+      "trace": {
+        "steps": [
+          "Scenario: Memory with session scope",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory enabled (session_id=sess-debug-42)",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "Memory stats: 1 retrieved, 1 added, 60 context tokens (scope=session=sess-debug-42)",
+          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024113+00:00"
+    },
+    {
+      "result_id": "4bc90dd0893e",
+      "scenario": {
+        "scenario_id": "memory-multi-session",
+        "title": "Multi-session memory continuity",
+        "category": "memory",
+        "description": "Memory enabled with both user_id and session_id. Demonstrates that the same user can retrieve memories across different sessions, providing cross-session continuity.",
+        "tags": [
+          "memory",
+          "multi-session",
+          "continuity",
+          "user-scope"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 3.708992153406143e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": {
+        "memories_retrieved": 4,
+        "memories_added": 1,
+        "memory_context_tokens": 150,
+        "scope": "user=user-alice"
+      },
+      "trace": {
+        "steps": [
+          "Scenario: Multi-session memory continuity",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory enabled (user_id=user-alice, session_id=sess-perf-99)",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "Memory stats: 4 retrieved, 1 added, 150 context tokens (scope=user=user-alice)",
+          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024122+00:00"
+    },
+    {
+      "result_id": "5b1d4b97403b",
+      "scenario": {
+        "scenario_id": "combined-folding-memory-long-context",
+        "title": "Folding + memory on long context",
+        "category": "combined",
+        "description": "Both folding and memory enabled on a long-context task. Memory retrieves prior context, folding compresses the combined input.  Result records both subsystem statistics.",
+        "tags": [
+          "combined",
+          "folding",
+          "memory",
+          "long-context"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 6.66698906570673e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": {
+        "sessions_used": 3,
+        "total_original_tokens": 45000,
+        "current_tokens": 18000,
+        "compression_ratio": 0.4,
+        "summaries_count": 2
+      },
+      "memory": {
+        "memories_retrieved": 3,
+        "memories_added": 1,
+        "memory_context_tokens": 100,
+        "scope": "user=user-ops-lead"
+      },
+      "trace": {
+        "steps": [
+          "Scenario: Folding + memory on long context",
+          "QueryService.execute() called with fakes",
+          "Folding enabled (workflow=general)",
+          "Memory enabled (user_id=user-ops-lead)",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "Folding stats: 3 sessions, 45000\u219218000 tokens (ratio=0.40), 2 summaries",
+          "Memory stats: 3 retrieved, 1 added, 100 context tokens (scope=user=user-ops-lead)",
+          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024135+00:00"
+    },
+    {
+      "result_id": "cf3cf8f47191",
+      "scenario": {
+        "scenario_id": "combined-folding-memory-multi-session",
+        "title": "Folding + memory multi-session",
+        "category": "combined",
+        "description": "Both folding and memory enabled across sessions for the same user. Memory provides cross-session continuity while folding compresses the accumulated context.",
+        "tags": [
+          "combined",
+          "folding",
+          "memory",
+          "multi-session",
+          "continuity"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 3.959052264690399e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": {
+        "sessions_used": 4,
+        "total_original_tokens": 55000,
+        "current_tokens": 22000,
+        "compression_ratio": 0.4,
+        "summaries_count": 3
+      },
+      "memory": {
+        "memories_retrieved": 5,
+        "memories_added": 1,
+        "memory_context_tokens": 160,
+        "scope": "user=user-ops-lead"
+      },
+      "trace": {
+        "steps": [
+          "Scenario: Folding + memory multi-session",
+          "QueryService.execute() called with fakes",
+          "Folding enabled (workflow=general)",
+          "Memory enabled (user_id=user-ops-lead, session_id=sess-scaling-07)",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "Folding stats: 4 sessions, 55000\u219222000 tokens (ratio=0.40), 3 summaries",
+          "Memory stats: 5 retrieved, 1 added, 160 context tokens (scope=user=user-ops-lead)",
+          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024145+00:00"
+    },
+    {
+      "result_id": "43f03f9eb6d7",
+      "scenario": {
+        "scenario_id": "robustness-missing-credentials",
+        "title": "Missing provider credentials",
+        "category": "robustness",
+        "description": "Provider raises error when API key is missing.",
+        "tags": [
+          "robustness",
+          "failure",
+          "credentials"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "error",
+      "passed": false,
+      "execution_time": 2.500019036233425e-06,
+      "usage": {
+        "model_usage": {}
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Missing provider credentials",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "ERROR: RuntimeError: Missing API key for provider 'openai'. Set OPENAI_API_KEY environment variable."
+        ],
+        "notes": ""
+      },
+      "notes": "Missing API key for provider 'openai'. Set OPENAI_API_KEY environment variable.",
+      "timestamp": "2026-04-29T20:02:04.024230+00:00"
+    },
+    {
+      "result_id": "9e1e470038de",
+      "scenario": {
+        "scenario_id": "robustness-invalid-vllm-url",
+        "title": "Invalid vLLM base URL",
+        "category": "robustness",
+        "description": "Connection error from invalid vLLM endpoint.",
+        "tags": [
+          "robustness",
+          "failure",
+          "vllm",
+          "connection"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "error",
+      "passed": false,
+      "execution_time": 1.04197533801198e-06,
+      "usage": {
+        "model_usage": {}
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Invalid vLLM base URL",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "ERROR: ConnectionError: Failed to connect to vLLM at http://invalid:8000/v1: Connection refused"
+        ],
+        "notes": ""
+      },
+      "notes": "Failed to connect to vLLM at http://invalid:8000/v1: Connection refused",
+      "timestamp": "2026-04-29T20:02:04.024236+00:00"
+    },
+    {
+      "result_id": "a0f90c8328a4",
+      "scenario": {
+        "scenario_id": "robustness-storage-failure",
+        "title": "Storage construction failure",
+        "category": "robustness",
+        "description": "Memory storage fails to initialize during query.",
+        "tags": [
+          "robustness",
+          "failure",
+          "storage",
+          "memory"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "error",
+      "passed": false,
+      "execution_time": 9.59029421210289e-07,
+      "usage": {
+        "model_usage": {}
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Storage construction failure",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory enabled (user_id=test-user)",
+          "ERROR: OSError: Failed to create storage directory: /invalid/path/memories"
+        ],
+        "notes": ""
+      },
+      "notes": "Failed to create storage directory: /invalid/path/memories",
+      "timestamp": "2026-04-29T20:02:04.024241+00:00"
+    },
+    {
+      "result_id": "d4265a44e2e7",
+      "scenario": {
+        "scenario_id": "robustness-provider-exception",
+        "title": "Provider exception during execution",
+        "category": "robustness",
+        "description": "Provider raises an unexpected runtime error during query.",
+        "tags": [
+          "robustness",
+          "failure",
+          "provider"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "error",
+      "passed": false,
+      "execution_time": 5.830079317092896e-07,
+      "usage": {
+        "model_usage": {}
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Provider exception during execution",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "ERROR: RuntimeError: Unexpected provider error: model overloaded, retry later"
+        ],
+        "notes": ""
+      },
+      "notes": "Unexpected provider error: model overloaded, retry later",
+      "timestamp": "2026-04-29T20:02:04.024245+00:00"
+    },
+    {
+      "result_id": "7b0910dd4a58",
+      "scenario": {
+        "scenario_id": "robustness-disabled-folding",
+        "title": "Disabled folding bypass",
+        "category": "robustness",
+        "description": "Query succeeds with folding explicitly disabled.",
+        "tags": [
+          "robustness",
+          "bypass",
+          "folding"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 2.707995008677244e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Disabled folding bypass",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024252+00:00"
+    },
+    {
+      "result_id": "adcb8d494fef",
+      "scenario": {
+        "scenario_id": "robustness-disabled-memory",
+        "title": "Disabled memory bypass",
+        "category": "robustness",
+        "description": "Query succeeds with memory explicitly disabled.",
+        "tags": [
+          "robustness",
+          "bypass",
+          "memory"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 1.9579892978072166e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Disabled memory bypass",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-29T20:02:04.024258+00:00"
+    },
+    {
+      "result_id": "6a7810a1bc7a",
+      "scenario": {
+        "scenario_id": "robustness-malformed-payload",
+        "title": "Malformed API payload",
+        "category": "robustness",
+        "description": "Request construction fails Pydantic validation.",
+        "tags": [
+          "robustness",
+          "failure",
+          "validation"
+        ]
+      },
+      "run_id": "sample-offline",
+      "mode": "offline",
+      "verdict": "error",
+      "passed": false,
+      "execution_time": 5.208014044910669e-06,
+      "usage": {
+        "model_usage": {}
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Malformed API payload",
+          "ERROR: ValidationError: 1 validation error for QueryRequest\nbackend\n  Input should be 'openai', 'anthropic', 'openrouter' or 'vllm' [type=literal_error, input_value='invalid-backend', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.13/v/literal_error",
+          "Malformed payload correctly rejected"
+        ],
+        "notes": ""
+      },
+      "notes": "ValidationError: 1 validation error for QueryRequest\nbackend\n  Input should be 'openai', 'anthropic', 'openrouter' or 'vllm' [type=literal_error, input_value='invalid-backend', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.13/v/literal_error",
+      "timestamp": "2026-04-29T20:02:04.024741+00:00"
+    }
+  ]
+}
