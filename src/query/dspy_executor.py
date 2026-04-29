@@ -10,6 +10,7 @@ import dspy
 from dspy.utils.usage_tracker import track_usage
 
 from src.api.schemas import QueryRequest
+from src.services.folding_service import ContextFoldingService, FoldingService
 from src.services.query_service import ModelUsage, QueryExecutionResult
 
 
@@ -28,9 +29,11 @@ class DspyQueryExecutor:
         self,
         lm_factory: Callable[[QueryRequest], dspy.BaseLM] | None = None,
         predictor_factory: Callable[[], dspy.Module] | None = None,
+        folding_service: FoldingService | None = None,
     ) -> None:
         self._lm_factory = lm_factory or self._build_lm
         self._predictor_factory = predictor_factory or self._build_predictor
+        self._folding_service = folding_service or ContextFoldingService()
 
     async def execute(
         self,
@@ -40,11 +43,18 @@ class DspyQueryExecutor:
         start = time.perf_counter()
         lm = self._lm_factory(request)
         predictor = self._predictor_factory()
+        model_context = self._serialize_context(context)
+        folding = None
+
+        if request.fold_enabled:
+            folded = await self._folding_service.fold_context(request, context)
+            model_context = folded.context
+            folding = folded.stats
 
         with track_usage() as usage_tracker:
             with dspy.context(lm=lm):
                 prediction = predictor(
-                    context=self._serialize_context(context),
+                    context=model_context,
                     query=request.query,
                 )
 
@@ -52,7 +62,7 @@ class DspyQueryExecutor:
             result=str(prediction.answer),
             execution_time=time.perf_counter() - start,
             usage=self._build_usage(usage_tracker),
-            folding=None,
+            folding=folding,
         )
 
     def _build_lm(self, request: QueryRequest) -> dspy.BaseLM:

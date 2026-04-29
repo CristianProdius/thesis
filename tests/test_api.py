@@ -145,7 +145,7 @@ def test_query_endpoint_usage_stats_shape():
 
 
 def test_query_endpoint_routes_folding_requests_through_real_service_boundary():
-    """Fold-enabled requests should reach the legacy side of the routing executor."""
+    """Simple fold-enabled requests should stay on the DSPy side of routing."""
     client = TestClient(app)
     dspy_executor = StubExecutor(
         QueryExecutionResult(
@@ -191,9 +191,9 @@ def test_query_endpoint_routes_folding_requests_through_real_service_boundary():
         app.dependency_overrides.clear()
 
     assert response.status_code == 200
-    assert response.json()["result"] == "legacy-answer"
-    assert len(dspy_executor.calls) == 0
-    assert len(legacy_executor.calls) == 1
+    assert response.json()["result"] == "dspy-answer"
+    assert len(dspy_executor.calls) == 1
+    assert len(legacy_executor.calls) == 0
 
 
 def test_query_endpoint_routes_simple_requests_through_real_service_boundary():

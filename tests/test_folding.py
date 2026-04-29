@@ -3,9 +3,11 @@ Context Folding Unit Tests
 """
 
 import pytest
+from src.api.schemas import QueryRequest
 from src.folding.context_folder import ContextFoldingEngine, FoldingConfig, FoldingState
 from src.folding.prompts import get_summary_prompt, SUMMARY_PROMPT_CODE, SUMMARY_PROMPT_SEARCH
 from src.folding.utils import extract_summary, format_continuation_prompt
+from src.services.folding_service import ContextFoldingService
 
 
 class TestFoldingConfig:
@@ -68,20 +70,20 @@ class TestContextFoldingEngine:
 
     def test_should_fold_under_threshold(self, engine):
         messages = [{"role": "user", "content": "Short message"}]
-        assert engine.should_fold(messages) == False
+        assert not engine.should_fold(messages)
 
     def test_should_fold_over_threshold(self, engine):
         # Create messages that exceed 80% of 1000 tokens (need >800 tokens)
         # tiktoken encodes "word " as ~1-2 tokens, so need ~1000 words
         long_content = "word " * 1000  # ~1000+ tokens
         messages = [{"role": "user", "content": long_content}]
-        assert engine.should_fold(messages) == True
+        assert engine.should_fold(messages)
 
     def test_should_fold_respects_max_sessions(self, engine):
         engine.state.session_count = 10  # At max
         long_content = "word " * 500
         messages = [{"role": "user", "content": long_content}]
-        assert engine.should_fold(messages) == False
+        assert not engine.should_fold(messages)
 
     @pytest.mark.asyncio
     async def test_fold(self, engine):
@@ -120,6 +122,40 @@ class TestContextFoldingEngine:
 
         assert engine.state.session_count == 0
         assert engine.state.summaries == []
+
+
+class TestContextFoldingService:
+    """Test the query-facing folding service boundary."""
+
+    @pytest.mark.asyncio
+    async def test_folds_over_threshold_context_and_returns_public_stats(self):
+        summarizer_calls = []
+
+        async def summarizer(messages):
+            summarizer_calls.append(messages)
+            return "<summary>Short summary</summary>"
+
+        service = ContextFoldingService(summarizer=summarizer)
+        request = QueryRequest(
+            context="word " * 1500,
+            query="query",
+            fold_enabled=True,
+            max_tokens=1000,
+        )
+
+        assert service.count_tokens(request, request.context) > 950
+        assert service.should_fold(request, request.context) is True
+
+        folded = await service.fold_context(request, request.context)
+
+        assert "Short summary" in folded.context
+        assert "previous session" in folded.context
+        assert len(summarizer_calls) == 1
+        assert folded.stats is not None
+        assert folded.stats.sessions_used == 2
+        assert folded.stats.summaries_count == 1
+        assert folded.stats.total_original_tokens > folded.stats.current_tokens
+        assert folded.stats.compression_ratio > 1.0
 
 
 class TestPrompts:
