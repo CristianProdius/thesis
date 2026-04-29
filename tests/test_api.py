@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from src.api.routes import get_query_service
+from src.api.dependencies import get_query_service
 from src.api.schemas import MemoryStats, QueryRequest, QueryResponse, UsageStats
 from src.main import app
 from src.query import RoutingQueryExecutor
@@ -59,7 +59,7 @@ def test_health_endpoint():
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "healthy"
-    assert data["version"] == "1.0.0"
+    assert data["version"] == "1.1.0"
 
 
 def test_root_endpoint():
@@ -69,6 +69,17 @@ def test_root_endpoint():
     assert response.status_code == 200
     data = response.json()
     assert data["service"] == "God RLM Endpoint"
+    assert data["version"] == "1.1.0"
+    assert data["endpoints"] == {
+        "query": "POST /api/v1/query",
+        "health": "GET /api/health",
+        "memory": "GET/POST/PUT/DELETE /api/memory/*",
+    }
+    assert data["architecture"] == {
+        "query_engine": "DSPy-first routing executor",
+        "context_folding": "enabled",
+        "persistent_memory": "available",
+    }
 
 
 def test_query_endpoint_validation():
