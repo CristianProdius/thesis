@@ -7,35 +7,10 @@ from src.api.schemas import (
     QueryRequest,
     QueryResponse,
 )
-from src.memory import MemoryManager, MemoryConfig
-from src.query import RoutingQueryExecutor
+from src.api.dependencies import get_query_service
 from src.services import QueryService
 
 router = APIRouter()
-
-# Global memory manager instance
-_memory_manager: MemoryManager | None = None
-_query_service: QueryService | None = None
-
-
-def get_memory_manager() -> MemoryManager:
-    """Get or create the global memory manager."""
-    global _memory_manager
-    if _memory_manager is None:
-        config = MemoryConfig(storage_path="./data/memory")
-        _memory_manager = MemoryManager(config=config)
-    return _memory_manager
-
-
-def get_query_service() -> QueryService:
-    """Get or create the canonical query service."""
-    global _query_service
-    if _query_service is None:
-        _query_service = QueryService(
-            executor=RoutingQueryExecutor(),
-            memory_manager_factory=get_memory_manager,
-        )
-    return _query_service
 
 
 @router.post("/v1/query", response_model=QueryResponse)

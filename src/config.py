@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     fold_threshold: float = Field(default=0.95, alias="FOLD_THRESHOLD")
     max_sessions: int = Field(default=10, alias="MAX_SESSIONS")
 
+    # Memory Configuration
+    memory_storage_path: str = Field(default="./data/memory", alias="MEMORY_STORAGE_PATH")
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
