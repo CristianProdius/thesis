@@ -5,7 +5,11 @@ Context Folding Unit Tests
 import pytest
 from src.api.schemas import QueryRequest
 from src.folding.context_folder import ContextFoldingEngine, FoldingConfig, FoldingState
-from src.folding.prompts import get_summary_prompt, SUMMARY_PROMPT_CODE, SUMMARY_PROMPT_SEARCH
+from src.folding.prompts import (
+    SUMMARY_PROMPT_CODE,
+    SUMMARY_PROMPT_SEARCH,
+    get_summary_prompt,
+)
 from src.folding.utils import extract_summary, format_continuation_prompt
 from src.services.folding_service import ContextFoldingService
 
@@ -156,6 +160,90 @@ class TestContextFoldingService:
         assert folded.stats.summaries_count == 1
         assert folded.stats.total_original_tokens > folded.stats.current_tokens
         assert folded.stats.compression_ratio > 1.0
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("workflow", "prompt_marker"),
+        [
+            ("code", "CODE_STATE"),
+            ("search", "RESEARCH STATE"),
+            ("general", "Original Task"),
+        ],
+    )
+    async def test_summarize_appends_workflow_specific_prompt(self, workflow, prompt_marker):
+        summarizer_calls = []
+
+        async def summarizer(messages):
+            summarizer_calls.append(messages)
+            return "<summary>Prompted summary</summary>"
+
+        service = ContextFoldingService(summarizer=summarizer)
+        request = QueryRequest(
+            context="word " * 1500,
+            query="query",
+            fold_enabled=True,
+            fold_workflow=workflow,
+            max_tokens=1000,
+        )
+
+        await service.fold_context(request, request.context)
+
+        assert summarizer_calls
+        prompt_message = summarizer_calls[0][-1]
+        assert prompt_message["role"] == "user"
+        assert prompt_marker in prompt_message["content"]
+        assert prompt_message["content"] == get_summary_prompt(workflow)
+
+    @pytest.mark.asyncio
+    async def test_fold_enabled_under_threshold_returns_noop_public_stats(self):
+        service = ContextFoldingService()
+        request = QueryRequest(
+            context="short context",
+            query="query",
+            fold_enabled=True,
+            max_tokens=1000,
+        )
+
+        folded = await service.fold_context(request, request.context)
+
+        assert folded.context == "short context"
+        assert folded.stats is not None
+        assert folded.stats.sessions_used == 1
+        assert folded.stats.total_original_tokens == folded.stats.current_tokens
+        assert folded.stats.compression_ratio == 1.0
+        assert folded.stats.summaries_count == 0
+
+    @pytest.mark.asyncio
+    async def test_service_exposes_explicit_policy_summary_and_recovery_methods(self):
+        service = ContextFoldingService()
+        request = QueryRequest(
+            context="word " * 1500,
+            query="query",
+            fold_enabled=True,
+            max_tokens=1000,
+        )
+        messages = service.to_messages(request.context)
+
+        assert service.count_tokens(request, request.context) > 950
+        assert service.should_fold(request, request.context) is True
+        assert "Original Task" in await service.summarize(request, messages)
+        recovered = service.recover_folded_state(
+            [
+                {"role": "assistant", "content": "ack"},
+                {"role": "user", "content": "summary"},
+            ],
+            {
+                "sessions_used": 2,
+                "total_original_tokens": 1000,
+                "current_tokens": 100,
+                "compression_ratio": 10.0,
+                "summaries_count": 1,
+            },
+        )
+
+        assert "summary" in recovered.context
+        assert recovered.stats is not None
+        assert recovered.stats.sessions_used == 2
 
 
 class TestPrompts:
