@@ -57,6 +57,13 @@ class QueryExecutor(Protocol):
         """Execute the query and return structured output."""
 
 
+class QueryServiceProtocol(Protocol):
+    """Route-facing query service boundary."""
+
+    async def execute(self, request: QueryRequest) -> QueryResponse:
+        """Run a query and return the public API response."""
+
+
 class QueryService:
     """Coordinates memory orchestration and query execution."""
 

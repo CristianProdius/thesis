@@ -1,0 +1,126 @@
+"""FastAPI dependency override regression tests for API wiring."""
+
+from __future__ import annotations
+
+from typing import get_type_hints
+
+from fastapi import Depends, FastAPI
+from fastapi.testclient import TestClient
+
+from src.api import dependencies, memory_routes, routes
+from src.config import Settings
+from src.memory import MemoryConfig
+from src.query import DspyQueryExecutor, LegacyRlmQueryExecutor, RoutingQueryExecutor
+from src.services import ContextFoldingService
+
+
+def test_settings_override_flows_to_memory_config_dependency():
+    """Overriding settings through FastAPI should affect lower-level memory config wiring."""
+    test_app = FastAPI()
+
+    @test_app.get("/memory-config")
+    def memory_config_endpoint(config: MemoryConfig = Depends(dependencies.get_memory_config)):
+        return {"storage_path": config.storage_path}
+
+    test_app.dependency_overrides[dependencies.get_settings] = lambda: Settings(
+        MEMORY_STORAGE_PATH="/tmp/override-memory"
+    )
+
+    response = TestClient(test_app).get("/memory-config")
+
+    assert response.status_code == 200
+    assert response.json() == {"storage_path": "/tmp/override-memory"}
+
+
+def test_settings_override_flows_to_legacy_executor_dependency():
+    """Overriding settings should affect legacy executor construction."""
+    test_app = FastAPI()
+
+    @test_app.get("/legacy-settings")
+    def legacy_settings_endpoint(
+        executor: LegacyRlmQueryExecutor = Depends(dependencies.get_legacy_query_executor),
+    ):
+        return {"vllm_base_url": executor._settings.vllm_base_url}
+
+    test_app.dependency_overrides[dependencies.get_settings] = lambda: Settings(
+        VLLM_BASE_URL="http://override-vllm"
+    )
+
+    response = TestClient(test_app).get("/legacy-settings")
+
+    assert response.status_code == 200
+    assert response.json() == {"vllm_base_url": "http://override-vllm"}
+
+
+def test_folding_service_override_flows_to_dspy_executor_dependency():
+    """Overriding folding service should affect DSPy executor wiring through FastAPI DI."""
+    test_app = FastAPI()
+    folding_service = ContextFoldingService(summarizer=lambda messages: "override-summary")
+
+    @test_app.get("/dspy-folding")
+    def dspy_folding_endpoint(
+        executor: DspyQueryExecutor = Depends(dependencies.get_dspy_query_executor),
+    ):
+        return {"uses_override": executor._folding_service is folding_service}
+
+    test_app.dependency_overrides[dependencies.get_folding_service] = lambda: folding_service
+
+    response = TestClient(test_app).get("/dspy-folding")
+
+    assert response.status_code == 200
+    assert response.json() == {"uses_override": True}
+
+
+def test_explicit_dependency_graph_accepts_lower_level_overrides_without_private_globals():
+    """Routing and query service dependencies should compose from overridable lower seams."""
+    test_app = FastAPI()
+    folding_service = ContextFoldingService(summarizer=lambda messages: "override-summary")
+    settings = Settings(VLLM_BASE_URL="http://override-vllm")
+
+    @test_app.get("/query-graph")
+    def query_graph_endpoint(
+        executor: RoutingQueryExecutor = Depends(dependencies.get_query_executor),
+    ):
+        return {
+            "uses_folding_override": executor.dspy_executor._folding_service is folding_service,
+            "vllm_base_url": executor.legacy_executor._settings.vllm_base_url,
+        }
+
+    test_app.dependency_overrides[dependencies.get_folding_service] = lambda: folding_service
+    test_app.dependency_overrides[dependencies.get_settings] = lambda: settings
+
+    response = TestClient(test_app).get("/query-graph")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "uses_folding_override": True,
+        "vllm_base_url": "http://override-vllm",
+    }
+
+
+def test_query_route_is_typed_against_route_facing_protocol():
+    """The query route should depend on a protocol, not the concrete QueryService."""
+    annotation = get_type_hints(routes.query)["query_service"]
+
+    assert annotation is dependencies.QueryServiceProtocol
+
+
+def test_memory_routes_are_typed_against_crud_memory_protocol():
+    """Memory routes should depend on a CRUD-capable protocol, not concrete MemoryService."""
+    route_handlers = [
+        memory_routes.add_memory,
+        memory_routes.add_from_messages,
+        memory_routes.search_memories,
+        memory_routes.get_memory,
+        memory_routes.list_memories,
+        memory_routes.update_memory,
+        memory_routes.delete_memory,
+        memory_routes.delete_all_memories,
+        memory_routes.get_stats,
+        memory_routes.get_user_profile,
+        memory_routes.get_memory_context,
+    ]
+
+    for handler in route_handlers:
+        annotation = get_type_hints(handler)["memory_service"]
+        assert annotation is dependencies.MemoryCrudServiceProtocol
