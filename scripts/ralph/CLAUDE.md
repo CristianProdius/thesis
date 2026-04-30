@@ -13,7 +13,7 @@ Hard constraints:
 - `uv.lock` is now tracked; keep it consistent if dependency metadata changes.
 - Do not edit nested upstream repositories (`rlm-core`, `fold-agent`, `mem0`, `ralph-orchestrator`) except to read them for reference.
 - Keep commits local and truthful. Do not backdate commits.
-- Work on `codex/research-evidence-suite`; this run is intentionally local-only and will be pushed manually later by the project owner.
+- Work on `codex/research-hardening`; this run is intentionally local-only and will be pushed manually later by the project owner.
 
 Required verification commands for most stories:
 
@@ -25,7 +25,19 @@ PYTHONPYCACHEPREFIX=/private/tmp/codex-pycache .venv/bin/python -m compileall sr
 
 When a story touches only a small area, run focused tests first, then the full checks above before committing.
 
-The implementation is expected to be research-grade: ablation evidence, deterministic evaluation artifacts, clear methodology docs, robust failure modes, human-review evidence, and CI-ready commands matter as much as code.
+The implementation is expected to be research-grade: reproducibility, statistical defensibility, external benchmark alignment, deterministic artifacts, leakage controls, structured traces, and thesis-ready reports matter as much as code.
+
+## Required Review Gates Per Story
+
+Use subagent-driven development where available. If true subagents are unavailable in this CLI context, perform the same gates explicitly before committing:
+
+1. Implementer pass: implement the story and focused tests.
+2. Research-methods review: verify the evidence is defensible for a thesis and not just a toy code path.
+3. Spec-compliance review: check every acceptance criterion from `prd.json`.
+4. Code-quality review: check maintainability, determinism, and compatibility with existing artifacts.
+5. Artifact-auditor review: verify no live provider calls, no hidden network dependency, no leaked gold answers/secrets, and reproducible outputs.
+
+Record the review outcome in `progress.txt` for each story.
 
 You are an autonomous coding agent working on a software project.
 

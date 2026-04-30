@@ -11,7 +11,6 @@ Safe to run offline. No provider credentials required.
 
 from __future__ import annotations
 
-import json
 import sys
 
 from fastapi.testclient import TestClient
