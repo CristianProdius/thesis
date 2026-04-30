@@ -244,7 +244,7 @@ class TestGeneratedOutputSchema:
         # incrementally by later stories).
         expected_with_builders = {
             "baseline", "long_context", "folding", "memory",
-            "combined", "robustness", "tool_agent",
+            "combined", "robustness", "tool_agent", "swe_task",
         }
         assert categories == expected_with_builders
 
