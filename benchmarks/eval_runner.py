@@ -38,6 +38,7 @@ from benchmarks.scenarios_long_context_advanced import (
 )
 from benchmarks.scenarios_memory import build_memory_inputs
 from benchmarks.scenarios_memory_quality import build_memory_quality_inputs
+from benchmarks.scenarios_tool_agent import build_tool_agent_inputs
 from benchmarks.scenarios_robustness import (
     RobustnessCase,
     build_malformed_payload_case,
@@ -81,6 +82,7 @@ def collect_inputs(
             ScenarioCategory.FOLDING,
             ScenarioCategory.MEMORY,
             ScenarioCategory.COMBINED,
+            ScenarioCategory.TOOL_AGENT,
         }
     else:
         all_categories = categories
@@ -119,6 +121,12 @@ def collect_inputs(
 
     if ScenarioCategory.COMBINED in all_categories:
         for inp in build_combined_inputs(run_id):
+            if inp.scenario.scenario_id not in seen_ids:
+                inputs.append(inp)
+                seen_ids.add(inp.scenario.scenario_id)
+
+    if ScenarioCategory.TOOL_AGENT in all_categories:
+        for inp in build_tool_agent_inputs(run_id):
             if inp.scenario.scenario_id not in seen_ids:
                 inputs.append(inp)
                 seen_ids.add(inp.scenario.scenario_id)
