@@ -2,8 +2,8 @@
 
 - **Run ID:** sample-full-offline
 - **Mode:** offline
-- **Timestamp:** 2026-04-30T13:28:29.954755+00:00
-- **Git SHA:** e57b465
+- **Timestamp:** 2026-04-30T13:37:52.713285+00:00
+- **Git SHA:** 423741a
 - **Git dirty:** True
 - **Python:** 3.12.13
 - **Platform:** macOS-26.4.1-arm64-arm-64bit
@@ -12,14 +12,14 @@
 
 | Total | Passed | Failed | Errors | Pass Rate |
 |-------|--------|--------|--------|-----------|
-| 52 | 47 | 0 | 5 | 90.4% |
+| 58 | 53 | 0 | 5 | 91.4% |
 
 ## Scenarios
 
 | Scenario | Category | Verdict | Time (s) |
 |----------|----------|---------|----------|
 | Simple QA | baseline | pass | 0.0000 |
-| Multi-fact extraction | baseline | pass | 0.0007 |
+| Multi-fact extraction | baseline | pass | 0.0000 |
 | Multi-hop reasoning | baseline | pass | 0.0000 |
 | Needle at start | long_context | pass | 0.0000 |
 | Needle at middle | long_context | pass | 0.0000 |
@@ -63,6 +63,12 @@
 | Log diagnosis and root cause identification | terminal_bench | pass | 0.0000 |
 | Test command selection | terminal_bench | pass | 0.0000 |
 | Multi-step file operations | terminal_bench | pass | 0.0000 |
+| Multi-hop retrieval across documents | browsecomp | pass | 0.0000 |
+| Entity disambiguation under ambiguity | browsecomp | pass | 0.0000 |
+| Timestamp-sensitive fact retrieval | browsecomp | pass | 0.0000 |
+| Evidence chain construction | browsecomp | pass | 0.0000 |
+| Distractor resistance in retrieval | browsecomp | pass | 0.0000 |
+| Conflicting source resolution | browsecomp | pass | 0.0000 |
 | Missing provider credentials | robustness | error | 0.0000 |
 | Invalid vLLM base URL | robustness | error | 0.0000 |
 | Storage construction failure | robustness | error | 0.0000 |
@@ -89,5 +95,5 @@
 | Invalid vLLM base URL | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
 | Storage construction failure | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
 | Provider exception during execution | provider_error | Signal: provider error | Check provider availability, rate limits, and API keys. |
-| Malformed API payload | validation_error | Signal: validation | Review input schema and validation rules. |
+| Malformed API payload | validation_error | Signal: malformed | Review input schema and validation rules. |
 

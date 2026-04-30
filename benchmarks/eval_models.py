@@ -44,6 +44,7 @@ class ScenarioCategory(str, Enum):
     TOOL_AGENT = "tool_agent"
     SWE_TASK = "swe_task"
     TERMINAL_BENCH = "terminal_bench"
+    BROWSECOMP = "browsecomp"
     HUMAN_REVIEW = "human_review"
 
 
