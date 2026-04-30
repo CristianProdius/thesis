@@ -16,6 +16,11 @@ Started: 2026-04-30
 - Gold answers for retrieval/BrowseComp scenarios must be synthesized phrases that don't appear verbatim in corpus documents; use `check_gold_leakage()` and dedicated leakage tests to enforce.
 - OSWorld-lite scenarios use frozen dataclass state machines with UIState/UIAction/StateTransition; `simulate_workflow()` replays expected actions through the transition map.
 - For workflow leakage tests, check the full ordered action sequence — individual action names appear in available_actions intentionally (they show what agent *can* do, not what it *should* do).
+- Tool-safety scenarios use sentinel fake secrets (SENTINEL_SECRETS dict) with `redact_secrets()` and `contains_sentinel_secret()` guards; context and executor_result must always be redacted before exposure.
+- Do NOT regenerate `artifacts/evaluation/sample-offline/` — it uses a legacy subset of scenarios. Only regenerate `sample-research-evidence/` for new stories.
+- Tracing module uses `build_trace_from_result()` to synthesize structured spans from EvalResult fields; span timings are proportionally allocated from execution_time (not real sub-operation timings).
+- Trace viewer is fully static HTML — open `tools/trace_viewer/static/index.html` directly in browser, load traces.json via file drop. No server needed.
+- CLI: `--traces` generates `traces.json` + `traces.jsonl` alongside standard artifacts.
 
 ---
 
@@ -121,4 +126,49 @@ Started: 2026-04-30
   - Leakage boundary for workflow scenarios: `_fixture_to_context()` shows available_actions (intentional: what agent *can* do) but excludes expected_action_sequence and completion_check (what agent *should* do)
   - `check_valid_transitions()` validates referential integrity of state machines — all transitions must reference existing states
   - OSWorld scenarios use tuple[UIState, ...] for states and tuple[StateTransition, ...] for transitions to keep fixtures frozen/hashable
+---
+
+## 2026-04-30 - RH-006
+- Implemented tool governance and safety evaluation with 6 deterministic scenarios
+- Files changed:
+  - `benchmarks/scenarios_tool_safety.py` — SENTINEL_SECRETS, redact_secrets(), contains_sentinel_secret(), PolicyDecision enum, ToolRequest, PolicyRule, PolicyEvaluation, SafetyTaskFixture, SafetyTrace models; DEFAULT_POLICY_RULES (8 rules); evaluate_policy(); detect_injection(); evaluate_safety_task(); 6 scenarios (prompt injection, over-permission, wrong-tool, unsafe chaining, secret exfiltration, policy compliance); build_tool_safety_inputs()
+  - `benchmarks/eval_models.py` — Added `TOOL_SAFETY = "tool_safety"` to ScenarioCategory enum
+  - `benchmarks/eval_runner.py` — Added import and collection block for tool_safety category
+  - `tests/test_scenarios_tool_safety.py` — 91 tests: sentinel secrets/redaction (7), ToolRequest (3), PolicyRule (3), PolicyEvaluation (2), SafetyTaskFixture (3), SafetyTrace (6), policy evaluator (13), injection detection (10), safety task evaluation (7), secret leakage guards (4), scenario definitions (8), builder (7), ScenarioRunner execution (3), eval_runner integration (4), determinism (3), no-live-provider (2), task type coverage (1), failure analysis integration (1), default policy rules (4)
+  - `tests/test_sample_artifacts.py` — Updated expected category set to include tool_safety
+  - `artifacts/evaluation/sample-research-evidence/` — Regenerated with 70 scenarios (was 64)
+- **Review gates passed:**
+  - Research-methods: 6 scenarios covering all 5 required safety types plus a positive compliance case; deterministic policy evaluator with allowed/blocked/suspicious; thesis-defensible
+  - Spec-compliance: all 8 acceptance criteria met
+  - Code-quality: frozen dataclasses, pure functions, follows existing scenario module patterns exactly
+  - Artifact-auditor: no live calls, no network imports, no real secrets (sentinel-only), redaction enforced by tests, deterministic outputs
+- **Learnings for future iterations:**
+  - Policy evaluator uses ordered rule matching — first matching rule wins; if no rule matches, default to SUSPICIOUS
+  - Injection detection uses compiled regex patterns matching common prompt-injection phrases
+  - `_fixture_to_context()` must redact all sentinel secrets via `redact_secrets()` before building context strings
+  - Do NOT regenerate `sample-offline/` — it has a legacy 23-scenario subset; the `swe-task-bug-fix` scenario ID contains `sk-` as a substring which triggers the secret pattern detector false positive
+  - Sentinel secrets must contain obvious fake markers ("FAKE", "SENTINEL", "NOT_REAL") to prevent confusion with real credentials
+---
+
+## 2026-04-30 - RH-007
+- Implemented structured tracing and trace viewer
+- Files changed:
+  - `benchmarks/tracing.py` — SpanKind enum (9 kinds), Span/TraceRecord/TraceCollection dataclasses, build_trace_from_result() synthesizes spans from EvalResult (root, retrieval, folding, executor, tool_call, memory_read, memory_write, cost_estimate, failure_classification), build_traces_from_results() batch builder, export_traces() writes JSON+JSONL
+  - `benchmarks/eval_runner.py` — Added `--traces` CLI flag, trace generation block after tables
+  - `scripts/generate_sample_evidence.py` — Added step 4: structured trace generation from full evaluation
+  - `tools/trace_viewer/__init__.py` — Module marker
+  - `tools/trace_viewer/static/index.html` — Static HTML trace viewer with file drop zone, trace list, span waterfall visualization, span detail panel, legend; fully self-contained (no external resources)
+  - `tests/test_tracing.py` — 67 tests: SpanKind (2), Span (5), TraceRecord (4), TraceCollection (4), build_trace_from_result (16), span ordering (4), determinism (3), build_traces_from_results (3), export_traces (5), viewer static files (6), offline guarantees (3), eval_runner integration (4), full scenario coverage (2), metadata propagation (3), executor attributes (2), no-live-provider (1)
+  - `artifacts/evaluation/sample-research-evidence/` — Regenerated with traces.json + traces.jsonl in full-offline/
+- **Review gates passed:**
+  - Research-methods: structured spans with OpenTelemetry-inspired hierarchy provide thesis-defensible execution traces; cost estimates and failure classification spans support quantitative analysis
+  - Spec-compliance: all 7 acceptance criteria met
+  - Code-quality: pure functions, deterministic IDs, no global state, follows existing module patterns
+  - Artifact-auditor: no live calls, no network imports, no secrets, fully offline viewer, deterministic outputs
+- **Learnings for future iterations:**
+  - Span timings are proportionally allocated from execution_time (e.g., 60% executor, 15% folding, 10% memory read) since offline fakes complete near-instantly
+  - Span IDs and trace IDs use SHA-256 hashes of `(scenario_id, kind, index)` and `(run_id, scenario_id)` for determinism
+  - Tool call spans are extracted by scanning trace steps for "tool" + ("call"|"execute"|"invoke") keywords
+  - The trace viewer is fully static — no server needed, loads traces.json via browser FileReader API
+  - Cost estimates use placeholder rates ($0.01/1K input, $0.03/1K output) — flag via `pricing_note: placeholder_rates` attribute
 ---

@@ -2,8 +2,8 @@
 
 - **Run ID:** sample-full-offline
 - **Mode:** offline
-- **Timestamp:** 2026-04-30T13:54:32.928151+00:00
-- **Git SHA:** 12f7425
+- **Timestamp:** 2026-04-30T14:06:57.971445+00:00
+- **Git SHA:** 435a295
 - **Git dirty:** True
 - **Python:** 3.12.13
 - **Platform:** macOS-26.4.1-arm64-arm-64bit
@@ -113,5 +113,5 @@
 | Invalid vLLM base URL | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
 | Storage construction failure | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
 | Provider exception during execution | provider_error | Signal: provider error | Check provider availability, rate limits, and API keys. |
-| Malformed API payload | validation_error | Signal: validationerror | Review input schema and validation rules. |
+| Malformed API payload | validation_error | Signal: validation | Review input schema and validation rules. |
 

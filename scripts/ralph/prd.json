@@ -137,8 +137,8 @@
         "Commit locally with message `feat: RH-006 - Add tool governance safety evaluation`."
       ],
       "priority": 6,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Implemented 2026-04-30. scenarios_tool_safety.py (6 scenarios: prompt injection, over-permission, wrong-tool, unsafe chaining, secret exfiltration, policy compliance), deterministic tool-policy evaluator (allowed/blocked/suspicious), sentinel fake secrets with redaction, injection detection, failure analysis integration, eval_runner integration, 91 tests."
     },
     {
       "id": "RH-007",
@@ -154,8 +154,8 @@
         "Commit locally with message `feat: RH-007 - Add structured tracing and trace viewer`."
       ],
       "priority": 7,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Implemented 2026-04-30. tracing.py (9 SpanKind types, Span/TraceRecord/TraceCollection models, build_trace_from_result, export JSON+JSONL), trace_viewer (static HTML with waterfall/span-detail), eval_runner --traces flag, 67 tests."
     },
     {
       "id": "RH-008",

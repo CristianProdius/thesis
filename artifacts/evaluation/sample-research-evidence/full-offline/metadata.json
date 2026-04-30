@@ -1,8 +1,8 @@
 {
   "run_id": "sample-full-offline",
   "mode": "offline",
-  "timestamp": "2026-04-30T13:54:32.928151+00:00",
-  "git_sha": "12f7425",
+  "timestamp": "2026-04-30T14:06:57.971445+00:00",
+  "git_sha": "435a295",
   "git_dirty": true,
   "python_version": "3.12.13 (main, Mar  3 2026, 15:35:03) [Clang 21.1.4 ]",
   "platform": "macOS-26.4.1-arm64-arm-64bit"

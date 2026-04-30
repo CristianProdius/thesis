@@ -459,6 +459,12 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="RESULTS_JSON",
         help="Generate tables from an existing results.json file instead of running evaluation.",
     )
+    parser.add_argument(
+        "--traces",
+        action="store_true",
+        default=False,
+        help="Generate structured trace artifacts (traces.json, traces.jsonl) alongside standard artifacts.",
+    )
     return parser
 
 
@@ -546,6 +552,15 @@ def main(argv: list[str] | None = None) -> int:
         table_paths = export_all_tables(results_dicts, tables_dir)
         for name, path in table_paths.items():
             paths[f"tables/{name}"] = path
+
+    # Generate structured traces if requested
+    if args.traces:
+        from benchmarks.tracing import build_traces_from_results, export_traces
+
+        collection = build_traces_from_results(summary.results, run_id)
+        trace_paths = export_traces(collection, output_dir)
+        for name, path in trace_paths.items():
+            paths[name] = path
 
     # Print summary to stdout
     print(f"Run ID: {run_id}")

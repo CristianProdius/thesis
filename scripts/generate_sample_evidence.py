@@ -54,6 +54,19 @@ async def main() -> int:
     print(f"  Written to {packet_path}")
     print(f"  Items: {packet.total_items}")
 
+    # 4. Structured traces from full evaluation
+    print("\n=== Generating structured traces ===")
+    from benchmarks.tracing import build_traces_from_results, export_traces
+
+    trace_collection = build_traces_from_results(
+        full_summary.results, "sample-full-offline"
+    )
+    trace_paths = export_traces(trace_collection, full_dir)
+    print(f"  Written to {full_dir}")
+    print(f"  Traces: {trace_collection.total_traces}")
+    for name, path in trace_paths.items():
+        print(f"    {name}: {path}")
+
     print(f"\nAll sample artifacts written to {OUTPUT_ROOT}")
     return 0
 
