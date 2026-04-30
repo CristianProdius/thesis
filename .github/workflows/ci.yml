@@ -28,13 +28,16 @@ jobs:
           pip install -e ".[dev,memory]"
 
       - name: Lint (ruff)
-        run: python -m ruff check src tests benchmarks
+        run: python -m ruff check src tests benchmarks tools
 
       - name: Compile check
-        run: python -m compileall src benchmarks
+        run: python -m compileall src benchmarks tools
 
       - name: Run tests
         run: pytest -q
 
       - name: Offline evaluation smoke
         run: python -m benchmarks.eval_runner --mode offline --category baseline --output-dir /tmp/ci-eval-smoke
+
+      - name: Ablation study smoke
+        run: python -m benchmarks.eval_runner --mode offline --ablation --category baseline --output-dir /tmp/ci-ablation-smoke

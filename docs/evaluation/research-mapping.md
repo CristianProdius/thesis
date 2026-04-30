@@ -153,6 +153,84 @@ The implementation handles failure cases as structured error records rather than
 | Disabled folding | Bypass, no folding stats | Feature toggle correctness |
 | Disabled memory | Bypass, no memory stats | Feature toggle correctness |
 
+### 7. Advanced Long-Context Analysis (RULER / LongBench v2)
+
+**Research concepts:** RULER (2024) provides multi-task long-context evaluation beyond simple needle-in-haystack. LongBench v2 (2024) tests reasoning over very long documents with higher difficulty questions.
+
+**Implementation:**
+
+| Research Concept | Implementation | Location |
+|-----------------|---------------|----------|
+| Multi-hop tracing | Chain 3+ facts across long filler context | `benchmarks/scenarios_long_context_advanced.py` |
+| Aggregation | Sum distributed numeric values | `benchmarks/scenarios_long_context_advanced.py` |
+| Conflicting facts | Resolve contradictory statements | `benchmarks/scenarios_long_context_advanced.py` |
+| Middle-position degradation | Fact buried in middle third | `benchmarks/scenarios_long_context_advanced.py` |
+| Structured-data reasoning | Extract and compare JSON records | `benchmarks/scenarios_long_context_advanced.py` |
+
+**Evaluation coverage:** Five advanced scenarios tagged with `ruler`, `longbench-v2`, `aggregation`, `multi-hop`, and `position-sensitive` labels.
+
+### 8. Memory Quality (Mem0 Quality Dimensions)
+
+**Research concept:** Beyond retrieval accuracy, memory systems must handle quality dimensions: preference updates, contradiction resolution, staleness, forgetting, and cross-session persistence.
+
+**Implementation:**
+
+| Quality Dimension | Implementation | Location |
+|-------------------|---------------|----------|
+| Preference update | Most recent preference overrides older ones | `benchmarks/scenarios_memory_quality.py` |
+| Contradiction handling | Conflicting memory entries resolved correctly | `benchmarks/scenarios_memory_quality.py` |
+| Stale memory | Outdated entries don't override fresh context | `benchmarks/scenarios_memory_quality.py` |
+| Selective forgetting | Graceful degradation with removed memories | `benchmarks/scenarios_memory_quality.py` |
+| Cross-session recall | User-scoped memories persist across sessions | `benchmarks/scenarios_memory_quality.py` |
+| Full-context vs retrieval | Compare retrieval subset against full context | `benchmarks/scenarios_memory_quality.py` |
+
+**Evaluation coverage:** Six scenarios under `ScenarioCategory.MEMORY`, tagged with `mem0` and quality-specific labels.
+
+### 9. Tool-Agent Evaluation (tau-bench / AgentBench)
+
+**Research concepts:** tau-bench (2024) evaluates tool-augmented agents on multi-step tasks with policy compliance. AgentBench (2023) benchmarks LLM agents across interactive environments.
+
+**Implementation:**
+
+| Agent Concept | Implementation | Location |
+|---------------|---------------|----------|
+| Deterministic fake tools | Calculator, file search, todo API, ticketing API | `benchmarks/scenarios_tool_agent.py` |
+| Tool call ordering | Sequential tool execution with trace capture | `benchmarks/scenarios_tool_agent.py` |
+| Policy compliance | Required fields and valid states in tool calls | `benchmarks/scenarios_tool_agent.py` |
+| Invalid tool handling | Graceful error on nonexistent tools | `benchmarks/scenarios_tool_agent.py` |
+| Multi-tool orchestration | Chained tool calls across different tools | `benchmarks/scenarios_tool_agent.py` |
+
+**Evaluation coverage:** Six scenarios under `ScenarioCategory.TOOL_AGENT`, tagged with `tau-bench` and `agentbench`.
+
+### 10. Mini SWE Tasks (SWE-bench)
+
+**Research concept:** SWE-bench (2024) evaluates coding agents on real software engineering tasks. This implementation uses lightweight local fixtures inspired by SWE-bench methodology.
+
+**Implementation:**
+
+| SWE Task Type | Implementation | Location |
+|---------------|---------------|----------|
+| Bug fix | Off-by-one in pagination | `benchmarks/scenarios_swe_tasks.py` |
+| Test addition | Edge cases for truncation utility | `benchmarks/scenarios_swe_tasks.py` |
+| Refactor | Extract method for discount calculation | `benchmarks/scenarios_swe_tasks.py` |
+| API change | Add required field to schema | `benchmarks/scenarios_swe_tasks.py` |
+| Docs correction | Fix wrong import path/signature | `benchmarks/scenarios_swe_tasks.py` |
+| Regression diagnosis | Cache key format mismatch | `benchmarks/scenarios_swe_tasks.py` |
+
+**Evaluation coverage:** Six scenarios under `ScenarioCategory.SWE_TASK`, tagged with `swe-bench` and task-type labels. Uses in-memory `SweTaskFixture` with `file_map`/`expected_patch` dicts.
+
+### 11. Ablation Studies
+
+**Research concept:** Standard ML practice for demonstrating isolated subsystem contributions by comparing system variants.
+
+**Implementation:** Four configurations (baseline, folding-only, memory-only, full) execute the same scenarios, producing comparable metrics and delta analysis. See [Ablation Study](ablation-study.md).
+
+### 12. Failure Analysis
+
+**Research concept:** Root-cause classification enables systematic diagnosis of system failures rather than binary pass/fail reporting.
+
+**Implementation:** Eight-category heuristic taxonomy applied to failed results, producing structured `FailureAnalysisRecord` attachments. See [Failure Analysis](failure-analysis.md).
+
 ## Summary
 
 | Research Concept | Implementation Boundary | Evaluation Categories |
@@ -162,5 +240,11 @@ The implementation handles failure cases as structured error records rather than
 | MemGPT / Mem0 | `MemoryServiceProtocol`, `MemoryManager` | memory |
 | A-MEM | `MemoryExtractor`, typed memory records | memory |
 | Lost-in-the-Middle | Needle-in-haystack position testing | long_context |
+| RULER / LongBench v2 | Advanced long-context scenarios | long_context |
+| Mem0 Quality | Memory quality dimension testing | memory |
+| tau-bench / AgentBench | Deterministic tool-agent scenarios | tool_agent |
+| SWE-bench | Mini software engineering tasks | swe_task |
 | Combined system | `QueryService` orchestration | combined |
 | Robustness | Error handling and bypass paths | robustness |
+| Ablation | Subsystem isolation (4 configs) | ablation |
+| Failure Analysis | 8-category failure taxonomy | (cross-cutting) |

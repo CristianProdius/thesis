@@ -1,0 +1,87 @@
+# Evaluation Run Summary
+
+- **Run ID:** sample-full-offline
+- **Mode:** offline
+- **Timestamp:** 2026-04-30T10:21:02.564763+00:00
+- **Git SHA:** 5521273
+- **Git dirty:** True
+- **Python:** 3.12.13
+- **Platform:** macOS-26.4.1-arm64-arm-64bit
+
+## Results
+
+| Total | Passed | Failed | Errors | Pass Rate |
+|-------|--------|--------|--------|-----------|
+| 46 | 41 | 0 | 5 | 89.1% |
+
+## Scenarios
+
+| Scenario | Category | Verdict | Time (s) |
+|----------|----------|---------|----------|
+| Simple QA | baseline | pass | 0.0000 |
+| Multi-fact extraction | baseline | pass | 0.0000 |
+| Multi-hop reasoning | baseline | pass | 0.0000 |
+| Needle at start | long_context | pass | 0.0000 |
+| Needle at middle | long_context | pass | 0.0000 |
+| Needle at end | long_context | pass | 0.0000 |
+| Multi-hop tracing in long context | long_context | pass | 0.0000 |
+| Aggregation across long context | long_context | pass | 0.0000 |
+| Conflicting facts resolution | long_context | pass | 0.0000 |
+| Middle-position degradation label | long_context | pass | 0.0000 |
+| Structured-data reasoning in long context | long_context | pass | 0.0000 |
+| Folding disabled | folding | pass | 0.0000 |
+| Folding below threshold | folding | pass | 0.0000 |
+| Folding above threshold | folding | pass | 0.0000 |
+| Workflow-specific folding (code) | folding | pass | 0.0000 |
+| Memory disabled | memory | pass | 0.0000 |
+| Memory with user scope | memory | pass | 0.0000 |
+| Memory with session scope | memory | pass | 0.0000 |
+| Multi-session memory continuity | memory | pass | 0.0000 |
+| Memory preference update | memory | pass | 0.0000 |
+| Memory contradiction handling | memory | pass | 0.0000 |
+| Stale memory detection | memory | pass | 0.0000 |
+| Selective memory forgetting | memory | pass | 0.0000 |
+| Cross-session memory recall | memory | pass | 0.0000 |
+| Full context versus retrieval comparison | memory | pass | 0.0000 |
+| Folding + memory on long context | combined | pass | 0.0000 |
+| Folding + memory multi-session | combined | pass | 0.0000 |
+| Single tool calculation | tool_agent | pass | 0.0000 |
+| File search task | tool_agent | pass | 0.0000 |
+| Multi-step todo management | tool_agent | pass | 0.0000 |
+| Ticketing API policy compliance | tool_agent | pass | 0.0000 |
+| Invalid tool handling | tool_agent | pass | 0.0000 |
+| Multi-tool orchestration | tool_agent | pass | 0.0000 |
+| SWE bug fix: off-by-one in pagination | swe_task | pass | 0.0000 |
+| SWE test addition: edge-case coverage | swe_task | pass | 0.0000 |
+| SWE refactor: extract duplicated method | swe_task | pass | 0.0000 |
+| SWE API change: add required field | swe_task | pass | 0.0000 |
+| SWE docs correction: fix wrong example | swe_task | pass | 0.0000 |
+| SWE regression diagnosis: cache key mismatch | swe_task | pass | 0.0000 |
+| Missing provider credentials | robustness | error | 0.0000 |
+| Invalid vLLM base URL | robustness | error | 0.0000 |
+| Storage construction failure | robustness | error | 0.0000 |
+| Provider exception during execution | robustness | error | 0.0000 |
+| Disabled folding bypass | robustness | pass | 0.0000 |
+| Disabled memory bypass | robustness | pass | 0.0000 |
+| Malformed API payload | robustness | error | 0.0000 |
+
+## Failure Analysis
+
+### Category Distribution
+
+| Failure Category | Count |
+|-----------------|-------|
+| over_compression | 3 |
+| provider_error | 1 |
+| validation_error | 1 |
+
+### Failure Details
+
+| Scenario | Category | Evidence | Mitigation |
+|----------|----------|----------|------------|
+| Missing provider credentials | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
+| Invalid vLLM base URL | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
+| Storage construction failure | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
+| Provider exception during execution | provider_error | Signal: provider error | Check provider availability, rate limits, and API keys. |
+| Malformed API payload | validation_error | Signal: malformed | Review input schema and validation rules. |
+
