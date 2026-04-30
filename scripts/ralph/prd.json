@@ -1,263 +1,208 @@
 {
-  "project": "Thesis Implementation",
-  "branchName": "main",
-  "description": "Research-grade local completion of the DSPy-first RLM thesis implementation. Implement deterministic/offline evaluation infrastructure, evidence artifacts, robustness hardening, CI cleanup, and final release documentation. Do not run paid live benchmarks and do not push to GitHub.",
+  "project": "Thesis Research Evidence Suite",
+  "branchName": "codex/research-evidence-suite",
+  "description": "Second research-grade expansion of the thesis implementation. Add ablation evidence, guarded live benchmark plumbing, advanced long-context scenarios, memory-quality scenarios, deterministic tool-agent scenarios, mini SWE-style scenarios, failure analysis, and a local human-review UI. Do not run paid live benchmarks and do not push to GitHub.",
+  "globalConstraints": [
+    "Work only in /Users/cristian/Development/Thesis/implementation.",
+    "Do not push to any remote.",
+    "Do not run paid live model benchmarks.",
+    "Do not call OpenAI, Anthropic, OpenRouter, vLLM, or any other live provider from automated tests or benchmark runs.",
+    "Live benchmark support may be implemented, but tests must prove it is blocked unless explicit live flags and budget are provided.",
+    "Keep CI and Ralph execution offline-only.",
+    "Preserve backward compatibility for existing evaluation JSON/JSONL artifacts.",
+    "Use deterministic fakes and local fixtures for all automated evidence.",
+    "Keep commits local and truthful. Do not backdate commits.",
+    "Run focused tests first, then full quality gates before each story commit."
+  ],
+  "qualityGates": [
+    "PYTHONPYCACHEPREFIX=/private/tmp/codex-pycache .venv/bin/python -m pytest -q",
+    ".venv/bin/python -m ruff check src tests benchmarks tools",
+    "PYTHONPYCACHEPREFIX=/private/tmp/codex-pycache .venv/bin/python -m compileall src benchmarks tools",
+    ".venv/bin/python -m benchmarks.eval_runner --mode offline"
+  ],
+  "researchAnchors": [
+    "RULER: https://arxiv.org/abs/2404.06654",
+    "LongBench v2: https://arxiv.org/abs/2412.15204",
+    "Mem0: https://arxiv.org/abs/2504.19413",
+    "tau-bench: https://arxiv.org/abs/2406.12045",
+    "AgentBench: https://arxiv.org/abs/2308.03688",
+    "SWE-bench Verified: https://www.swebench.com/verified.html"
+  ],
   "userStories": [
     {
-      "id": "US-001",
-      "title": "Fix full-repo lint debt",
-      "description": "As a maintainer, I need the full repository lint command to pass so later automation has a reliable quality gate.",
+      "id": "RS-001",
+      "title": "Extend evaluation schema for research evidence",
+      "description": "As a researcher, I need evaluation records that support ablations, failure analysis, and human review while preserving old artifact compatibility.",
       "acceptanceCriteria": [
-        "Run `.venv/bin/python -m ruff check src tests benchmarks` and identify all failures.",
-        "Fix the known memory-module lint issues in `src/memory/extractor.py`, `src/memory/retriever.py`, and `src/memory/store.py` without changing behavior.",
-        "Add or update focused tests only if behavior changes are required.",
-        "Verify `.venv/bin/python -m ruff check src tests benchmarks` passes.",
-        "Verify `PYTHONPYCACHEPREFIX=/private/tmp/codex-pycache .venv/bin/python -m pytest -q` passes.",
-        "Commit locally with message `feat: US-001 - Fix full-repo lint debt`.",
-        "Do not push to any remote."
+        "Extend `ScenarioCategory` with `ablation`, `tool_agent`, `swe_task`, and `human_review`.",
+        "Add `AblationConfig`, `FailureCategory`, `FailureAnalysisRecord`, and `HumanReviewRecord` in `benchmarks/eval_models.py`.",
+        "Extend `EvalResult` with optional `ablation`, `failure_analysis`, and `human_review` fields serialized only when present or safely serialized as null without breaking old readers.",
+        "Add loader/helper tests proving existing sample artifacts remain consumable and new records serialize to JSON/JSONL.",
+        "Do not remove or rename existing fields.",
+        "Run focused model tests and full quality gates.",
+        "Commit locally with message `feat: RS-001 - Extend evaluation schema for research evidence`."
       ],
       "priority": 1,
       "passes": true,
       "notes": ""
     },
     {
-      "id": "US-002",
-      "title": "Create deterministic evaluation data model",
-      "description": "As a researcher, I need typed evaluation data structures so benchmark outputs are machine-readable and thesis-citable.",
+      "id": "RS-002",
+      "title": "Implement ablation study runner",
+      "description": "As a researcher, I need the same scenarios executed under baseline, folding-only, memory-only, and folding+memory configurations so the thesis can report subsystem effects.",
       "acceptanceCriteria": [
-        "Create or update evaluation modules under `benchmarks/` for scenario definitions, run metadata, result records, and trace summaries.",
-        "Include fields for scenario id, mode, timestamp, git SHA, dirty state, Python version, platform, execution time, pass/fail, usage, folding stats, memory stats, and notes.",
-        "Add tests proving the result model serializes to JSON and JSONL-compatible dictionaries.",
-        "No live provider calls are made.",
-        "Run focused benchmark model tests and full pytest.",
-        "Commit locally with message `feat: US-002 - Add deterministic evaluation data model`.",
-        "Do not push to any remote."
+        "Create `benchmarks/ablations.py` with four deterministic configurations: `baseline_dspy`, `folding_only`, `memory_only`, and `folding_memory`.",
+        "Add an ablation runner that accepts existing `ScenarioInput` objects and returns comparable `EvalResult` records with populated `AblationConfig`.",
+        "Extend `benchmarks/eval_runner.py` with `--ablation` to execute ablations in offline mode.",
+        "Add aggregate deltas to Markdown summary output for pass rate, tokens, folding ratio, memory retrieval count, and execution time.",
+        "Add tests proving every selected scenario produces four result records and stable aggregate output.",
+        "Run focused ablation tests and full quality gates.",
+        "Commit locally with message `feat: RS-002 - Add ablation study runner`."
       ],
       "priority": 2,
       "passes": true,
       "notes": ""
     },
     {
-      "id": "US-003",
-      "title": "Implement offline query executor fakes for benchmarks",
-      "description": "As a researcher, I need deterministic executors and memory/folding fakes so evaluation scenarios exercise the real service boundaries without paid APIs.",
+      "id": "RS-003",
+      "title": "Add guarded live benchmark plumbing",
+      "description": "As a researcher, I need manual live benchmark support with hard safety gates, while automation remains offline-only.",
       "acceptanceCriteria": [
-        "Add benchmark-only fakes or fixtures that implement the query executor, folding, and memory service protocols.",
-        "Fakes must expose deterministic usage, folding stats, memory stats, and configurable failures.",
-        "Fakes must not be imported by production API modules.",
-        "Add tests proving baseline, folding, memory, and failure fake behaviors.",
-        "Run focused tests and full pytest.",
-        "Commit locally with message `feat: US-003 - Add offline benchmark fakes`.",
-        "Do not push to any remote."
+        "Create `benchmarks/live_runner.py` for live-run configuration validation and budget accounting only; do not execute live calls in tests.",
+        "Extend `benchmarks/eval_runner.py` so `--mode live` exits with a clear error unless both `--allow-live` and `--max-budget-usd` are provided.",
+        "Require positive finite budget and explicit provider/model configuration for live mode.",
+        "Ensure CI and Ralph commands never include `--allow-live`.",
+        "Add tests proving live mode is blocked by default, blocked without budget, blocked without provider config, and accepted only as a dry-run/config object in tests.",
+        "Run focused live-runner tests and full quality gates.",
+        "Commit locally with message `feat: RS-003 - Add guarded live benchmark plumbing`."
       ],
       "priority": 3,
       "passes": true,
       "notes": ""
     },
     {
-      "id": "US-004",
-      "title": "Implement baseline and long-context evaluation scenarios",
-      "description": "As a researcher, I need deterministic scenarios that evaluate the base query path and long-context answer-position sensitivity.",
+      "id": "RS-004",
+      "title": "Add advanced long-context scenarios",
+      "description": "As a researcher, I need long-context evidence beyond needle tests, aligned with RULER and LongBench v2 concepts.",
       "acceptanceCriteria": [
-        "Implement offline scenarios for simple QA, multi-fact extraction, multi-hop reasoning, and needle-in-haystack with start, middle, and end needle positions.",
-        "Use the actual `QueryService` and route-compatible schemas where practical.",
-        "Record pass/fail criteria and trace summaries for each scenario.",
-        "Add tests proving each scenario runs offline and produces result records.",
-        "Run focused scenario tests and full pytest.",
-        "Commit locally with message `feat: US-004 - Add baseline long-context scenarios`.",
-        "Do not push to any remote."
+        "Create `benchmarks/scenarios_long_context_advanced.py`.",
+        "Add deterministic scenarios for multi-hop tracing, aggregation, conflicting facts, middle-position degradation labeling, and structured-data reasoning.",
+        "Use local generated contexts only; no external datasets are required.",
+        "Tag scenarios with research labels such as `ruler`, `longbench-v2`, `aggregation`, `multi-hop`, and `position-sensitive`.",
+        "Integrate these scenarios into `benchmarks/eval_runner.py` under `long_context` without removing the existing needle scenarios.",
+        "Add tests proving each scenario builds, runs offline, emits result records, and records trace notes explaining the evaluated long-context mechanism.",
+        "Run focused long-context tests and full quality gates.",
+        "Commit locally with message `feat: RS-004 - Add advanced long-context scenarios`."
       ],
       "priority": 4,
       "passes": true,
       "notes": ""
     },
     {
-      "id": "US-005",
-      "title": "Implement folding evaluation scenarios",
-      "description": "As a researcher, I need deterministic tests of threshold-triggered folding, workflow prompts, continuation state, and compression statistics.",
+      "id": "RS-005",
+      "title": "Add memory-quality scenarios",
+      "description": "As a researcher, I need memory evidence that tests quality dimensions, not only retrieval flow.",
       "acceptanceCriteria": [
-        "Add offline scenarios for folding disabled, folding enabled below threshold, folding enabled above threshold, and workflow-specific folding.",
-        "Capture sessions used, original/current tokens, compression ratio, summaries count, and folded context trace summary.",
-        "Ensure scenarios distinguish context folding from long-context model scaling.",
-        "Add tests proving folding stats are emitted and no live provider calls occur.",
-        "Run focused folding evaluation tests and full pytest.",
-        "Commit locally with message `feat: US-005 - Add folding evaluation scenarios`.",
-        "Do not push to any remote."
+        "Create `benchmarks/scenarios_memory_quality.py`.",
+        "Add deterministic scenarios for preference update, contradiction handling, stale memory, selective forgetting, cross-session recall, and full-context versus retrieval comparison.",
+        "Use fake memory service configuration to simulate relevant, stale, conflicting, and missing memories.",
+        "Record memory-quality trace notes distinguishing retrieval success from answer correctness.",
+        "Integrate scenarios into `benchmarks/eval_runner.py` under `memory` or a memory-quality tag without breaking existing memory scenarios.",
+        "Add tests for all memory-quality paths and no-live-provider guarantees.",
+        "Run focused memory-quality tests and full quality gates.",
+        "Commit locally with message `feat: RS-005 - Add memory quality scenarios`."
       ],
       "priority": 5,
       "passes": true,
       "notes": ""
     },
     {
-      "id": "US-006",
-      "title": "Implement persistent-memory evaluation scenarios",
-      "description": "As a researcher, I need deterministic memory scenarios for scoped retrieval, post-response extraction, and multi-session continuity.",
+      "id": "RS-006",
+      "title": "Add deterministic tool-agent scenarios",
+      "description": "As a researcher, I need local tool-use scenarios inspired by tau-bench and AgentBench to evaluate multi-step agent behavior without external APIs.",
       "acceptanceCriteria": [
-        "Add offline scenarios for memory disabled, memory enabled with user scope, memory enabled with session scope, and repeated multi-session retrieval.",
-        "Capture memories retrieved, memories added, memory context token estimate, and scope identifiers.",
-        "Include a scenario that demonstrates retrieval-before-execution and storage-after-execution.",
-        "Add tests proving memory scope and continuity behavior.",
-        "Run focused memory evaluation tests and full pytest.",
-        "Commit locally with message `feat: US-006 - Add memory evaluation scenarios`.",
-        "Do not push to any remote."
+        "Create `benchmarks/scenarios_tool_agent.py` with deterministic fake tools: calculator, file search, todo API, and mock ticketing API.",
+        "Add scenario definitions under `ScenarioCategory.TOOL_AGENT`.",
+        "Test tool call order, policy compliance, invalid tool handling, and trace capture.",
+        "Do not require a real browser, external service, or live model.",
+        "Integrate tool-agent scenarios into `benchmarks/eval_runner.py` filters and summary output.",
+        "Add tests proving scenario execution and deterministic tool traces.",
+        "Run focused tool-agent tests and full quality gates.",
+        "Commit locally with message `feat: RS-006 - Add deterministic tool agent scenarios`."
       ],
       "priority": 6,
       "passes": true,
       "notes": ""
     },
     {
-      "id": "US-007",
-      "title": "Implement combined folding-memory evaluation scenarios",
-      "description": "As a researcher, I need scenarios that show how folding and persistent memory interact in the implemented system.",
+      "id": "RS-007",
+      "title": "Add mini SWE-style task scenarios",
+      "description": "As a researcher, I need local software-engineering task scenarios inspired by SWE-bench and SWE-Gym, without running heavyweight external benchmarks.",
       "acceptanceCriteria": [
-        "Add offline scenarios for folding plus memory enabled on long-context and multi-session tasks.",
-        "Capture both folding and memory stats in a single result record.",
-        "Ensure scenario output explains what information came from active context versus memory context.",
-        "Add tests proving combined stats are present and deterministic.",
-        "Run focused combined evaluation tests and full pytest.",
-        "Commit locally with message `feat: US-007 - Add combined folding memory scenarios`.",
-        "Do not push to any remote."
+        "Create `benchmarks/scenarios_swe_tasks.py` and local fixture data under `tests/fixtures/swe_tasks/` if needed.",
+        "Add deterministic scenarios for bug fix, test addition, refactor, API behavior change, docs correction, and regression diagnosis.",
+        "Use local fixture repositories or in-memory file maps only; do not clone external repositories.",
+        "Capture expected patch/test outcome metadata in result traces.",
+        "Integrate scenarios into `benchmarks/eval_runner.py` under `ScenarioCategory.SWE_TASK`.",
+        "Add tests proving each task fixture is deterministic and produces valid evidence records.",
+        "Run focused SWE-task tests and full quality gates.",
+        "Commit locally with message `feat: RS-007 - Add mini SWE task scenarios`."
       ],
       "priority": 7,
       "passes": true,
       "notes": ""
     },
     {
-      "id": "US-008",
-      "title": "Implement robustness and failure-mode scenarios",
-      "description": "As a maintainer, I need deterministic failure-mode coverage for missing credentials, bad storage paths, provider failures, malformed requests, and disabled subsystems.",
+      "id": "RS-008",
+      "title": "Add failure analysis classification",
+      "description": "As a researcher, I need automated failure taxonomy artifacts so thesis results explain why scenarios fail, not only whether they fail.",
       "acceptanceCriteria": [
-        "Add offline robustness scenarios for missing provider credentials, invalid vLLM base URL, storage construction failure, malformed API payload, provider exception, disabled folding, and disabled memory.",
-        "Scenarios must assert controlled errors or successful bypass behavior, not crashes.",
-        "Add tests proving failure outputs are structured and deterministic.",
-        "Run focused robustness tests and full pytest.",
-        "Commit locally with message `feat: US-008 - Add robustness evaluation scenarios`.",
-        "Do not push to any remote."
+        "Create `benchmarks/failure_analysis.py`.",
+        "Classify failures into `lost_in_middle`, `bad_retrieval`, `over_compression`, `memory_pollution`, `tool_misuse`, `provider_error`, `validation_error`, and `unknown`.",
+        "Attach `FailureAnalysisRecord` to failed/error `EvalResult` records where enough trace/metadata exists.",
+        "Add aggregate failure tables to `summary.md`.",
+        "Add tests mapping representative result records to each failure category.",
+        "Run focused failure-analysis tests and full quality gates.",
+        "Commit locally with message `feat: RS-008 - Add failure analysis classification`."
       ],
       "priority": 8,
       "passes": true,
       "notes": ""
     },
     {
-      "id": "US-009",
-      "title": "Create evaluation runner CLI and artifact writer",
-      "description": "As a researcher, I need one command to run deterministic evaluations and write reproducible artifacts.",
+      "id": "RS-009",
+      "title": "Add human review packets and local reviewer UI",
+      "description": "As a researcher, I need a local UI for reviewers to score outputs using a rubric and save scores as thesis evidence.",
       "acceptanceCriteria": [
-        "Replace or refactor `benchmarks/run_benchmarks.py` into an offline-first CLI.",
-        "Support `--mode offline` by default and reject `--mode live` unless explicitly implemented as manual-only.",
-        "Write results to `artifacts/evaluation/<run-id>/results.json`, `results.jsonl`, `metadata.json`, and `summary.md`.",
-        "Include CLI options for scenario selection and output directory.",
-        "Add tests invoking the CLI in a temporary directory.",
-        "Run focused CLI tests and full pytest.",
-        "Commit locally with message `feat: US-009 - Add evaluation runner artifacts`.",
-        "Do not push to any remote."
+        "Create `benchmarks/review_packets.py` to export review packets from evaluation artifacts.",
+        "Create `tools/reviewer_ui/` with a lightweight local server and static HTML/CSS/JS.",
+        "UI must load a review packet JSON, show scenario title, prompt/context excerpt, result, trace, and rubric fields.",
+        "UI must save reviewer scores locally as JSON with reviewer id, timestamp, correctness, grounding, completeness, conciseness, trace usefulness, and notes.",
+        "Do not call any external network service.",
+        "Add tests for packet generation, score validation, local save/load, and no-provider/no-network assumptions.",
+        "Run focused reviewer tests and full quality gates.",
+        "Commit locally with message `feat: RS-009 - Add human review UI`."
       ],
       "priority": 9,
       "passes": true,
       "notes": ""
     },
     {
-      "id": "US-010",
-      "title": "Add API smoke and demo scripts",
-      "description": "As a demo operator, I need local scripts that prove the API boots and core endpoints respond without external providers.",
+      "id": "RS-010",
+      "title": "Document research evidence suite and finalize verification",
+      "description": "As a thesis author, I need updated docs, sample artifacts, CI coverage, and final verification for the research evidence suite.",
       "acceptanceCriteria": [
-        "Add scripts under `scripts/` for API import smoke, health/root smoke, and deterministic query smoke using dependency fakes or test mode.",
-        "Scripts must be documented and safe to run offline.",
-        "Add tests or shellcheck-style validation where practical.",
-        "Run scripts locally as part of focused verification.",
-        "Run full pytest.",
-        "Commit locally with message `feat: US-010 - Add API smoke demo scripts`.",
-        "Do not push to any remote."
+        "Add docs under `docs/evaluation/`: `ablation-study.md`, `live-benchmarking.md`, `failure-analysis.md`, and `human-review.md`.",
+        "Update `docs/evaluation/research-mapping.md` and `docs/evaluation/README.md` to describe all new categories and artifacts.",
+        "Generate deterministic sample artifacts for the expanded offline suite under `artifacts/evaluation/sample-research-evidence/`.",
+        "Update CI smoke coverage to include at least one ablation or advanced evidence command that remains offline-only.",
+        "Run final full quality gates, full offline evaluation, reviewer packet generation, and sample artifact validation.",
+        "Confirm every RS story has `passes: true`.",
+        "Commit locally with message `feat: RS-010 - Finalize research evidence suite`."
       ],
       "priority": 10,
-      "passes": true,
-      "notes": ""
-    },
-    {
-      "id": "US-011",
-      "title": "Document evaluation methodology and research mapping",
-      "description": "As a thesis writer, I need docs explaining how the implementation maps to RLM, context folding, and memory literature.",
-      "acceptanceCriteria": [
-        "Create `docs/evaluation/README.md` describing offline and live evaluation modes.",
-        "Create `docs/evaluation/research-mapping.md` mapping implementation mechanisms to RLM, Context-Folding, MemGPT, Mem0, A-MEM, and Lost-in-the-Middle concepts.",
-        "Make clear that overnight automation does not execute paid live benchmarks.",
-        "Document how to cite generated artifacts in the thesis.",
-        "Run markdown/link sanity checks where available or at least verify files render as plain markdown.",
-        "Commit locally with message `feat: US-011 - Document evaluation methodology`.",
-        "Do not push to any remote."
-      ],
-      "priority": 11,
-      "passes": true,
-      "notes": ""
-    },
-    {
-      "id": "US-012",
-      "title": "Harden CI and local verification commands",
-      "description": "As a maintainer, I need CI and local commands to cover tests, lint, compile checks, and offline benchmark smoke.",
-      "acceptanceCriteria": [
-        "Update `.github/workflows/ci.yml` to run pytest, full ruff, compileall, and offline evaluation smoke.",
-        "Ensure CI does not require provider credentials.",
-        "Add or update README verification commands to match CI.",
-        "Run the CI commands locally.",
-        "Commit locally with message `feat: US-012 - Harden CI verification`.",
-        "Do not push to any remote."
-      ],
-      "priority": 12,
-      "passes": true,
-      "notes": ""
-    },
-    {
-      "id": "US-013",
-      "title": "Update setup, environment, and operations docs",
-      "description": "As a user, I need clear fresh-clone setup, configuration, and operation instructions.",
-      "acceptanceCriteria": [
-        "Update `README.md` with architecture overview, setup, offline evaluation, optional live benchmark instructions, and troubleshooting.",
-        "Update `.env.example` with memory storage and live benchmark variables if needed.",
-        "Add `docs/runbooks/release-checklist.md` with final local merge, verification, and push steps.",
-        "Ensure docs say live benchmarks are manual and disabled by default.",
-        "Run full pytest and full ruff.",
-        "Commit locally with message `feat: US-013 - Update operations documentation`.",
-        "Do not push to any remote."
-      ],
-      "priority": 13,
-      "passes": true,
-      "notes": ""
-    },
-    {
-      "id": "US-014",
-      "title": "Generate deterministic sample evidence artifacts",
-      "description": "As a thesis writer, I need sample offline artifacts committed or clearly generated for review.",
-      "acceptanceCriteria": [
-        "Run the offline evaluation runner against a small deterministic scenario set.",
-        "Write sample artifacts under `artifacts/evaluation/sample-offline/` or document why generated artifacts are gitignored and how to regenerate them.",
-        "Ensure artifacts contain no secrets and no live provider outputs.",
-        "Add tests that validate sample artifact schema or generated output schema.",
-        "Run full pytest and full ruff.",
-        "Commit locally with message `feat: US-014 - Add deterministic sample evidence artifacts`.",
-        "Do not push to any remote."
-      ],
-      "priority": 14,
-      "passes": true,
-      "notes": ""
-    },
-    {
-      "id": "US-015",
-      "title": "Final release verification and local merge readiness",
-      "description": "As the project owner, I need the repository locally ready for final review and later manual push.",
-      "acceptanceCriteria": [
-        "Run `PYTHONPYCACHEPREFIX=/private/tmp/codex-pycache .venv/bin/python -m pytest -q`.",
-        "Run `.venv/bin/python -m ruff check src tests benchmarks`.",
-        "Run `PYTHONPYCACHEPREFIX=/private/tmp/codex-pycache .venv/bin/python -m compileall src benchmarks`.",
-        "Run the offline evaluation smoke command documented in README.",
-        "Run `git status --short --branch` and document any intentionally untracked files.",
-        "Ensure all previous PRD stories have `passes: true` before marking this one true.",
-        "Commit locally with message `feat: US-015 - Finalize research implementation`.",
-        "Do not push to any remote."
-      ],
-      "priority": 15,
       "passes": true,
       "notes": ""
     }
   ]
 }
-

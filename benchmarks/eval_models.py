@@ -40,6 +40,10 @@ class ScenarioCategory(str, Enum):
     MEMORY = "memory"
     COMBINED = "combined"
     ROBUSTNESS = "robustness"
+    ABLATION = "ablation"
+    TOOL_AGENT = "tool_agent"
+    SWE_TASK = "swe_task"
+    HUMAN_REVIEW = "human_review"
 
 
 class Verdict(str, Enum):
@@ -195,6 +199,80 @@ class TraceSummary:
 
 
 # ---------------------------------------------------------------------------
+# Ablation configuration
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class AblationConfig:
+    """Configuration label for an ablation study run."""
+
+    config_name: str  # e.g. "baseline_dspy", "folding_only", etc.
+    folding_enabled: bool = False
+    memory_enabled: bool = False
+    description: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+# ---------------------------------------------------------------------------
+# Failure analysis
+# ---------------------------------------------------------------------------
+
+
+class FailureCategory(str, Enum):
+    """Taxonomy of failure root causes."""
+
+    LOST_IN_MIDDLE = "lost_in_middle"
+    BAD_RETRIEVAL = "bad_retrieval"
+    OVER_COMPRESSION = "over_compression"
+    MEMORY_POLLUTION = "memory_pollution"
+    TOOL_MISUSE = "tool_misuse"
+    PROVIDER_ERROR = "provider_error"
+    VALIDATION_ERROR = "validation_error"
+    UNKNOWN = "unknown"
+
+
+@dataclass
+class FailureAnalysisRecord:
+    """Root-cause classification attached to a failed result."""
+
+    category: FailureCategory
+    evidence: str = ""
+    suggested_mitigation: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        d["category"] = self.category.value
+        return d
+
+
+# ---------------------------------------------------------------------------
+# Human review
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class HumanReviewRecord:
+    """Scores and notes from a human reviewer."""
+
+    reviewer_id: str
+    correctness: int = 0  # 0-5 scale
+    grounding: int = 0
+    completeness: int = 0
+    conciseness: int = 0
+    trace_usefulness: int = 0
+    notes: str = ""
+    timestamp: str = field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+# ---------------------------------------------------------------------------
 # Result record  (one per scenario execution)
 # ---------------------------------------------------------------------------
 
@@ -216,6 +294,9 @@ class EvalResult:
     timestamp: str = field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
+    ablation: AblationConfig | None = None
+    failure_analysis: FailureAnalysisRecord | None = None
+    human_review: HumanReviewRecord | None = None
 
     # -- derived helpers --
 
@@ -233,7 +314,7 @@ class EvalResult:
 
     def to_dict(self) -> dict[str, Any]:
         """Flat JSON-serializable dictionary (JSONL-compatible)."""
-        return {
+        d: dict[str, Any] = {
             "result_id": self.result_id,
             "scenario": self.scenario.to_dict(),
             "run_id": self.run_id,
@@ -248,6 +329,15 @@ class EvalResult:
             "notes": self.notes,
             "timestamp": self.timestamp,
         }
+        # New evidence fields: serialize only when present to preserve
+        # backward compatibility with old artifact readers.
+        if self.ablation is not None:
+            d["ablation"] = self.ablation.to_dict()
+        if self.failure_analysis is not None:
+            d["failure_analysis"] = self.failure_analysis.to_dict()
+        if self.human_review is not None:
+            d["human_review"] = self.human_review.to_dict()
+        return d
 
     def to_json(self, **kwargs: Any) -> str:
         return json.dumps(self.to_dict(), **kwargs)

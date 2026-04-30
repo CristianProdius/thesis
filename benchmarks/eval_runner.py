@@ -9,6 +9,7 @@ Usage:
     .venv/bin/python -m benchmarks.eval_runner --category baseline folding
     .venv/bin/python -m benchmarks.eval_runner --output-dir ./my-artifacts
     .venv/bin/python -m benchmarks.eval_runner --scenario baseline-simple-qa
+    .venv/bin/python -m benchmarks.eval_runner --ablation --category baseline
 """
 
 from __future__ import annotations
@@ -32,7 +33,13 @@ from benchmarks.eval_models import (
 from benchmarks.scenarios import ScenarioInput, ScenarioRunner, build_all_inputs
 from benchmarks.scenarios_combined import build_combined_inputs
 from benchmarks.scenarios_folding import build_folding_inputs
+from benchmarks.scenarios_long_context_advanced import (
+    build_advanced_long_context_inputs,
+)
 from benchmarks.scenarios_memory import build_memory_inputs
+from benchmarks.scenarios_memory_quality import build_memory_quality_inputs
+from benchmarks.scenarios_swe_tasks import build_swe_task_inputs
+from benchmarks.scenarios_tool_agent import build_tool_agent_inputs
 from benchmarks.scenarios_robustness import (
     RobustnessCase,
     build_malformed_payload_case,
@@ -76,6 +83,8 @@ def collect_inputs(
             ScenarioCategory.FOLDING,
             ScenarioCategory.MEMORY,
             ScenarioCategory.COMBINED,
+            ScenarioCategory.TOOL_AGENT,
+            ScenarioCategory.SWE_TASK,
         }
     else:
         all_categories = categories
@@ -89,6 +98,12 @@ def collect_inputs(
                     inputs.append(inp)
                     seen_ids.add(inp.scenario.scenario_id)
 
+    if ScenarioCategory.LONG_CONTEXT in all_categories:
+        for inp in build_advanced_long_context_inputs(run_id):
+            if inp.scenario.scenario_id not in seen_ids:
+                inputs.append(inp)
+                seen_ids.add(inp.scenario.scenario_id)
+
     if ScenarioCategory.FOLDING in all_categories:
         for inp in build_folding_inputs(run_id):
             if inp.scenario.scenario_id not in seen_ids:
@@ -101,8 +116,25 @@ def collect_inputs(
                 inputs.append(inp)
                 seen_ids.add(inp.scenario.scenario_id)
 
+        for inp in build_memory_quality_inputs(run_id):
+            if inp.scenario.scenario_id not in seen_ids:
+                inputs.append(inp)
+                seen_ids.add(inp.scenario.scenario_id)
+
     if ScenarioCategory.COMBINED in all_categories:
         for inp in build_combined_inputs(run_id):
+            if inp.scenario.scenario_id not in seen_ids:
+                inputs.append(inp)
+                seen_ids.add(inp.scenario.scenario_id)
+
+    if ScenarioCategory.TOOL_AGENT in all_categories:
+        for inp in build_tool_agent_inputs(run_id):
+            if inp.scenario.scenario_id not in seen_ids:
+                inputs.append(inp)
+                seen_ids.add(inp.scenario.scenario_id)
+
+    if ScenarioCategory.SWE_TASK in all_categories:
+        for inp in build_swe_task_inputs(run_id):
             if inp.scenario.scenario_id not in seen_ids:
                 inputs.append(inp)
                 seen_ids.add(inp.scenario.scenario_id)
@@ -189,16 +221,27 @@ async def run_evaluation(
     scenario_ids: set[str] | None = None,
     run_id: str | None = None,
     mode: EvalMode = EvalMode.OFFLINE,
+    ablation: bool = False,
 ) -> EvalRunSummary:
     """Execute evaluation scenarios and return the run summary."""
     if run_id is None:
         run_id = generate_run_id()
 
     metadata = RunMetadata.capture(run_id=run_id, mode=mode)
+
+    # Collect standard inputs (used by both normal and ablation paths)
+    inputs = collect_inputs(categories, run_id, scenario_ids)
+
+    if ablation:
+        from benchmarks.ablations import AblationRunner
+
+        ablation_runner = AblationRunner(run_id=run_id, mode=mode)
+        await ablation_runner.run(inputs)
+        return EvalRunSummary(metadata=metadata, results=ablation_runner.results)
+
     runner = ScenarioRunner(run_id=run_id, mode=mode)
 
     # Standard scenarios
-    inputs = collect_inputs(categories, run_id, scenario_ids)
     for scenario_input in inputs:
         await runner.run(scenario_input)
 
@@ -211,6 +254,11 @@ async def run_evaluation(
                 await _run_malformed_payload_case(case, runner)
             else:
                 await runner.run(case.scenario_input, service=case.service)
+
+    # Attach failure analysis to failed/error results
+    from benchmarks.failure_analysis import attach_failure_analysis
+
+    attach_failure_analysis(runner.results)
 
     return EvalRunSummary(metadata=metadata, results=runner.results)
 
@@ -280,6 +328,21 @@ def generate_summary_md(summary: EvalRunSummary) -> str:
             f"| {r.verdict.value} | {r.execution_time:.4f} |"
         )
     lines.append("")
+
+    # Ablation summary section (if any results carry ablation configs)
+    ablation_results = [r for r in summary.results if r.ablation is not None]
+    if ablation_results:
+        from benchmarks.ablations import generate_ablation_summary_md
+
+        lines.append(generate_ablation_summary_md(ablation_results))
+
+    # Failure analysis section (if any results carry failure analysis)
+    failure_results = [r for r in summary.results if r.failure_analysis is not None]
+    if failure_results:
+        from benchmarks.failure_analysis import generate_failure_summary_md
+
+        lines.append(generate_failure_summary_md(failure_results))
+
     return "\n".join(lines) + "\n"
 
 
@@ -320,6 +383,37 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Custom run ID (default: auto-generated timestamp).",
     )
+    parser.add_argument(
+        "--ablation",
+        action="store_true",
+        default=False,
+        help="Run ablation study: execute scenarios under all four subsystem configurations.",
+    )
+    # Live-mode safety gates
+    parser.add_argument(
+        "--allow-live",
+        action="store_true",
+        default=False,
+        help="Explicit opt-in for live benchmark mode (required with --mode live).",
+    )
+    parser.add_argument(
+        "--max-budget-usd",
+        type=float,
+        default=None,
+        help="Maximum budget in USD for live mode (required with --mode live).",
+    )
+    parser.add_argument(
+        "--provider",
+        type=str,
+        default=None,
+        help="Provider name for live mode (e.g. openai, anthropic).",
+    )
+    parser.add_argument(
+        "--model",
+        type=str,
+        default=None,
+        help="Model name for live mode (e.g. gpt-4o, claude-sonnet-4-20250514).",
+    )
     return parser
 
 
@@ -328,11 +422,25 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    # Reject live mode
+    # Live mode safety gates
     if args.mode == "live":
+        from benchmarks.live_runner import LiveRunnerError, validate_live_cli_args
+
+        try:
+            validate_live_cli_args(
+                allow_live=args.allow_live,
+                max_budget_usd=args.max_budget_usd,
+                provider=args.provider,
+                model=args.model,
+            )
+        except LiveRunnerError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
+        # Live config validated but we do not execute live runs in CI/automation.
+        # The validated config is available for manual execution only.
         print(
-            "ERROR: Live mode is not implemented. "
-            "Live benchmarks require manual execution with provider credentials.",
+            "ERROR: Live execution is not supported in automated mode. "
+            "Use the validated LiveRunConfig for manual provider calls.",
             file=sys.stderr,
         )
         return 1
@@ -361,6 +469,7 @@ def main(argv: list[str] | None = None) -> int:
             scenario_ids=scenario_ids,
             run_id=run_id,
             mode=mode,
+            ablation=args.ablation,
         )
     )
 

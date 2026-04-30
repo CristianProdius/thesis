@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thesis Evidence Reviewer</title>
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --card-bg: #fff;
+    --border: #dee2e6;
+    --primary: #0d6efd;
+    --success: #198754;
+    --text: #212529;
+    --muted: #6c757d;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.5; padding: 1rem; }
+  h1 { font-size: 1.4rem; margin-bottom: 0.5rem; }
+  h2 { font-size: 1.1rem; margin-bottom: 0.4rem; color: var(--muted); }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--border); }
+  .header-info { font-size: 0.85rem; color: var(--muted); }
+  .nav { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; }
+  .nav button { padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 4px; background: var(--card-bg); cursor: pointer; font-size: 0.85rem; }
+  .nav button:hover { background: var(--bg); }
+  .nav button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .nav .counter { font-size: 0.9rem; color: var(--muted); min-width: 80px; text-align: center; }
+  .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; margin-bottom: 1rem; }
+  .card-title { font-weight: 600; margin-bottom: 0.3rem; }
+  .meta { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.5rem; }
+  .tag { display: inline-block; background: #e9ecef; border-radius: 3px; padding: 0.1rem 0.4rem; font-size: 0.75rem; }
+  .verdict-pass { color: var(--success); font-weight: 600; }
+  .verdict-fail { color: #dc3545; font-weight: 600; }
+  .verdict-error { color: #fd7e14; font-weight: 600; }
+  .excerpt { background: #f1f3f5; border-radius: 4px; padding: 0.6rem; font-size: 0.85rem; font-family: var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 200px; overflow-y: auto; margin-top: 0.4rem; }
+  .trace-steps { list-style: decimal inside; font-size: 0.85rem; margin-top: 0.3rem; }
+  .trace-steps li { padding: 0.15rem 0; font-family: var(--mono); }
+  .trace-notes { font-size: 0.85rem; color: var(--muted); margin-top: 0.3rem; font-style: italic; }
+  .rubric { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.8rem; margin-top: 0.5rem; }
+  .rubric-field label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.2rem; }
+  .rubric-field .desc { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.3rem; }
+  .rubric-field input[type="range"] { width: 100%; }
+  .rubric-field .val { text-align: center; font-weight: 600; font-size: 0.9rem; }
+  .notes-area { width: 100%; min-height: 60px; border: 1px solid var(--border); border-radius: 4px; padding: 0.5rem; font-family: var(--font); font-size: 0.85rem; resize: vertical; }
+  .reviewer-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+  .reviewer-row label { font-size: 0.85rem; font-weight: 500; }
+  .reviewer-row input { flex: 1; padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: 4px; font-size: 0.85rem; }
+  .submit-row { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
+  .btn-submit { padding: 0.5rem 1.2rem; background: var(--primary); color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 0.9rem; }
+  .btn-submit:hover { opacity: 0.9; }
+  .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+  .status { font-size: 0.85rem; padding: 0.3rem; border-radius: 4px; margin-top: 0.3rem; }
+  .status-ok { color: var(--success); }
+  .status-err { color: #dc3545; }
+  #loading { text-align: center; padding: 2rem; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Thesis Evidence Reviewer</h1>
+    <div class="header-info" id="packet-info">Loading...</div>
+  </div>
+  <div class="header-info" id="scores-count"></div>
+</div>
+
+<div id="loading">Loading review packet...</div>
+<div id="app" style="display:none;">
+  <div class="nav">
+    <button id="btn-prev" onclick="navigate(-1)">&#8592; Prev</button>
+    <span class="counter" id="counter"></span>
+    <button id="btn-next" onclick="navigate(1)">Next &#8594;</button>
+  </div>
+
+  <div class="card" id="scenario-card">
+    <div class="card-title" id="sc-title"></div>
+    <div class="meta">
+      <span>ID: <code id="sc-id"></code></span>
+      <span>Category: <code id="sc-cat"></code></span>
+      <span>Verdict: <span id="sc-verdict"></span></span>
+      <span>Time: <span id="sc-time"></span>s</span>
+    </div>
+    <div id="sc-tags"></div>
+  </div>
+
+  <div class="card">
+    <h2>Context / Notes</h2>
+    <div class="excerpt" id="sc-excerpt"></div>
+  </div>
+
+  <div class="card">
+    <h2>Trace</h2>
+    <ol class="trace-steps" id="sc-trace-steps"></ol>
+    <div class="trace-notes" id="sc-trace-notes"></div>
+  </div>
+
+  <div class="card">
+    <h2>Reviewer Scoring</h2>
+    <div class="reviewer-row">
+      <label for="reviewer-id">Reviewer ID:</label>
+      <input type="text" id="reviewer-id" placeholder="your-name" />
+    </div>
+    <div class="rubric" id="rubric-fields"></div>
+    <div style="margin-top:0.8rem;">
+      <label for="review-notes" style="font-size:0.85rem;font-weight:500;">Notes:</label>
+      <textarea class="notes-area" id="review-notes" placeholder="Optional notes..."></textarea>
+    </div>
+    <div class="submit-row">
+      <button class="btn-submit" id="btn-save" onclick="saveScore()">Save Score</button>
+    </div>
+    <div class="status" id="save-status"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  let packet = null;
+  let currentIndex = 0;
+
+  async function loadPacket() {
+    try {
+      const res = await fetch("/api/packet");
+      if (!res.ok) throw new Error("Failed to load packet: " + res.status);
+      packet = await res.json();
+      document.getElementById("packet-info").textContent =
+        "Run: " + packet.run_id + " | Packet: " + packet.packet_id + " | Items: " + packet.total_items;
+      document.getElementById("loading").style.display = "none";
+      document.getElementById("app").style.display = "block";
+      buildRubricFields(packet.rubric_definition);
+      renderItem(0);
+      loadScoresCount();
+    } catch (e) {
+      document.getElementById("loading").textContent = "Error: " + e.message;
+    }
+  }
+
+  function buildRubricFields(rubric) {
+    const container = document.getElementById("rubric-fields");
+    container.innerHTML = "";
+    rubric.forEach(function(f) {
+      const div = document.createElement("div");
+      div.className = "rubric-field";
+      div.innerHTML =
+        '<label for="rf-' + f.name + '">' + f.label + '</label>' +
+        '<div class="desc">' + f.description + '</div>' +
+        '<input type="range" id="rf-' + f.name + '" min="' + f.min + '" max="' + f.max + '" value="3" ' +
+        'oninput="document.getElementById(\'rv-' + f.name + '\').textContent=this.value" />' +
+        '<div class="val" id="rv-' + f.name + '">3</div>';
+      container.appendChild(div);
+    });
+  }
+
+  function renderItem(idx) {
+    if (!packet || !packet.items.length) return;
+    idx = Math.max(0, Math.min(idx, packet.items.length - 1));
+    currentIndex = idx;
+    const item = packet.items[idx];
+
+    document.getElementById("counter").textContent = (idx + 1) + " / " + packet.items.length;
+    document.getElementById("btn-prev").disabled = idx === 0;
+    document.getElementById("btn-next").disabled = idx === packet.items.length - 1;
+
+    document.getElementById("sc-title").textContent = item.scenario_title;
+    document.getElementById("sc-id").textContent = item.scenario_id;
+    document.getElementById("sc-cat").textContent = item.category;
+
+    const vSpan = document.getElementById("sc-verdict");
+    vSpan.textContent = item.verdict;
+    vSpan.className = "verdict-" + item.verdict;
+
+    document.getElementById("sc-time").textContent = item.execution_time.toFixed(4);
+
+    const tagsDiv = document.getElementById("sc-tags");
+    tagsDiv.innerHTML = "";
+    (item.tags || []).forEach(function(t) {
+      const span = document.createElement("span");
+      span.className = "tag";
+      span.textContent = t;
+      tagsDiv.appendChild(span);
+      tagsDiv.appendChild(document.createTextNode(" "));
+    });
+
+    document.getElementById("sc-excerpt").textContent = item.context_excerpt || item.notes || "(no context)";
+
+    const stepsOl = document.getElementById("sc-trace-steps");
+    stepsOl.innerHTML = "";
+    (item.trace_steps || []).forEach(function(s) {
+      const li = document.createElement("li");
+      li.textContent = s;
+      stepsOl.appendChild(li);
+    });
+
+    document.getElementById("sc-trace-notes").textContent = item.trace_notes || "";
+
+    // Reset rubric to defaults
+    (packet.rubric_definition || []).forEach(function(f) {
+      const slider = document.getElementById("rf-" + f.name);
+      const valDiv = document.getElementById("rv-" + f.name);
+      if (slider) { slider.value = 3; }
+      if (valDiv) { valDiv.textContent = "3"; }
+    });
+    document.getElementById("review-notes").value = "";
+    document.getElementById("save-status").textContent = "";
+  }
+
+  window.navigate = function(delta) {
+    renderItem(currentIndex + delta);
+  };
+
+  window.saveScore = async function() {
+    const reviewerId = document.getElementById("reviewer-id").value.trim();
+    if (!reviewerId) {
+      showStatus("Please enter a Reviewer ID.", true);
+      return;
+    }
+    if (!packet || !packet.items.length) return;
+
+    const item = packet.items[currentIndex];
+    const score = {
+      reviewer_id: reviewerId,
+      result_id: item.result_id,
+      timestamp: new Date().toISOString(),
+      notes: document.getElementById("review-notes").value
+    };
+
+    (packet.rubric_definition || []).forEach(function(f) {
+      const slider = document.getElementById("rf-" + f.name);
+      score[f.name] = slider ? parseInt(slider.value, 10) : 0;
+    });
+
+    const btn = document.getElementById("btn-save");
+    btn.disabled = true;
+    try {
+      const res = await fetch("/api/scores", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(score)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showStatus("Saved! Total scores: " + data.total_scores, false);
+        loadScoresCount();
+      } else {
+        showStatus("Error: " + (data.error || res.status), true);
+      }
+    } catch (e) {
+      showStatus("Network error: " + e.message, true);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  function showStatus(msg, isError) {
+    const el = document.getElementById("save-status");
+    el.textContent = msg;
+    el.className = "status " + (isError ? "status-err" : "status-ok");
+  }
+
+  async function loadScoresCount() {
+    try {
+      const res = await fetch("/api/scores");
+      if (res.ok) {
+        const data = await res.json();
+        document.getElementById("scores-count").textContent = "Scores saved: " + data.length;
+      }
+    } catch (_) { /* ignore */ }
+  }
+
+  loadPacket();
+})();
+</script>
+</body>
+</html>

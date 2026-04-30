@@ -61,18 +61,36 @@ To run live benchmarks, configure the appropriate environment variables (see `.e
 
 ## Scenario Categories
 
-The evaluation suite covers six categories, each with dedicated scenario definitions:
+The evaluation suite covers ten categories, each with dedicated scenario definitions:
 
 | Category | Module | Scenarios | Purpose |
 |----------|--------|-----------|---------|
 | `baseline` | `benchmarks/scenarios.py` | 3 | Simple QA, multi-fact extraction, multi-hop reasoning |
-| `long_context` | `benchmarks/scenarios.py` | 3 | Needle-in-haystack at start, middle, end positions |
+| `long_context` | `benchmarks/scenarios.py`, `scenarios_long_context_advanced.py` | 8 | Needle-in-haystack positions + multi-hop, aggregation, conflicting facts, middle-position degradation, structured-data reasoning |
 | `folding` | `benchmarks/scenarios_folding.py` | 4 | Disabled, below-threshold, above-threshold, workflow-specific |
-| `memory` | `benchmarks/scenarios_memory.py` | 4 | Disabled, user-scope, session-scope, multi-session continuity |
+| `memory` | `benchmarks/scenarios_memory.py`, `scenarios_memory_quality.py` | 10 | Disabled, user-scope, session-scope, multi-session + preference update, contradiction, stale, forgetting, cross-session, full-context vs retrieval |
 | `combined` | `benchmarks/scenarios_combined.py` | 2 | Folding + memory interaction on long-context and multi-session tasks |
 | `robustness` | `benchmarks/scenarios_robustness.py` | 7 | Missing credentials, invalid URLs, malformed payloads, provider exceptions, disabled subsystems |
+| `tool_agent` | `benchmarks/scenarios_tool_agent.py` | 6 | Single calculation, file search, multi-step todo, policy compliance, invalid tool handling, multi-tool orchestration |
+| `swe_task` | `benchmarks/scenarios_swe_tasks.py` | 6 | Bug fix, test addition, refactor, API change, docs correction, regression diagnosis |
 
-Total: **23 deterministic scenarios**.
+Total: **46+ deterministic scenarios**.
+
+### Additional Evaluation Modes
+
+| Mode | Module | Description |
+|------|--------|-------------|
+| Ablation study | `benchmarks/ablations.py` | Runs standard scenarios under 4 subsystem configs (baseline, folding-only, memory-only, full) |
+| Failure analysis | `benchmarks/failure_analysis.py` | Classifies failed results into 8 root-cause categories |
+| Human review | `benchmarks/review_packets.py`, `tools/reviewer_ui/` | Rubric-based manual scoring with local UI |
+| Live benchmarking | `benchmarks/live_runner.py` | Guarded live provider configuration (manual-only) |
+
+See the dedicated documentation for each mode:
+
+- [Ablation Study](ablation-study.md)
+- [Live Benchmarking](live-benchmarking.md)
+- [Failure Analysis](failure-analysis.md)
+- [Human Review](human-review.md)
 
 ## Evidence Artifacts
 
@@ -96,6 +114,9 @@ Each result record contains:
 - **folding**: sessions used, original/current tokens, compression ratio, summaries count (when applicable)
 - **memory**: memories retrieved/added, context token estimate, scope identifier (when applicable)
 - **trace**: step-by-step execution log and notes
+- **ablation**: subsystem configuration used (when running ablation study)
+- **failure_analysis**: root-cause category, evidence, and suggested mitigation (for failed/error results)
+- **human_review**: reviewer scores for correctness, grounding, completeness, conciseness, and trace usefulness (when reviewed)
 
 ### Reproducibility
 
@@ -124,5 +145,6 @@ Generated evaluation artifacts can be referenced in the thesis as follows:
 ### Recommended Thesis References
 
 - Methodology chapter: describe the offline/live evaluation design, scenario categories, and the `QueryService` execution path being exercised.
-- Results chapter: present `summary.md` tables and discuss pass/fail patterns by category.
+- Results chapter: present `summary.md` tables, ablation deltas, failure category distributions, and human review scores.
 - Appendix: include full `results.json` or `summary.md` output, and cite the git SHA from `metadata.json`.
+- See also: [Research Mapping](research-mapping.md) for concept-to-implementation mapping.
