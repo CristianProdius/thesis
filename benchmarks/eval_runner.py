@@ -9,6 +9,7 @@ Usage:
     .venv/bin/python -m benchmarks.eval_runner --category baseline folding
     .venv/bin/python -m benchmarks.eval_runner --output-dir ./my-artifacts
     .venv/bin/python -m benchmarks.eval_runner --scenario baseline-simple-qa
+    .venv/bin/python -m benchmarks.eval_runner --ablation --category baseline
 """
 
 from __future__ import annotations
@@ -189,16 +190,27 @@ async def run_evaluation(
     scenario_ids: set[str] | None = None,
     run_id: str | None = None,
     mode: EvalMode = EvalMode.OFFLINE,
+    ablation: bool = False,
 ) -> EvalRunSummary:
     """Execute evaluation scenarios and return the run summary."""
     if run_id is None:
         run_id = generate_run_id()
 
     metadata = RunMetadata.capture(run_id=run_id, mode=mode)
+
+    # Collect standard inputs (used by both normal and ablation paths)
+    inputs = collect_inputs(categories, run_id, scenario_ids)
+
+    if ablation:
+        from benchmarks.ablations import AblationRunner
+
+        ablation_runner = AblationRunner(run_id=run_id, mode=mode)
+        await ablation_runner.run(inputs)
+        return EvalRunSummary(metadata=metadata, results=ablation_runner.results)
+
     runner = ScenarioRunner(run_id=run_id, mode=mode)
 
     # Standard scenarios
-    inputs = collect_inputs(categories, run_id, scenario_ids)
     for scenario_input in inputs:
         await runner.run(scenario_input)
 
@@ -280,6 +292,14 @@ def generate_summary_md(summary: EvalRunSummary) -> str:
             f"| {r.verdict.value} | {r.execution_time:.4f} |"
         )
     lines.append("")
+
+    # Ablation summary section (if any results carry ablation configs)
+    ablation_results = [r for r in summary.results if r.ablation is not None]
+    if ablation_results:
+        from benchmarks.ablations import generate_ablation_summary_md
+
+        lines.append(generate_ablation_summary_md(ablation_results))
+
     return "\n".join(lines) + "\n"
 
 
@@ -319,6 +339,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         default=None,
         help="Custom run ID (default: auto-generated timestamp).",
+    )
+    parser.add_argument(
+        "--ablation",
+        action="store_true",
+        default=False,
+        help="Run ablation study: execute scenarios under all four subsystem configurations.",
     )
     return parser
 
@@ -361,6 +387,7 @@ def main(argv: list[str] | None = None) -> int:
             scenario_ids=scenario_ids,
             run_id=run_id,
             mode=mode,
+            ablation=args.ablation,
         )
     )
 
