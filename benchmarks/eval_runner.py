@@ -43,6 +43,7 @@ from benchmarks.scenarios_terminal_bench_lite import build_terminal_bench_inputs
 from benchmarks.scenarios_browsecomp_lite import build_browsecomp_inputs
 from benchmarks.scenarios_osworld_lite import build_osworld_inputs
 from benchmarks.scenarios_tool_agent import build_tool_agent_inputs
+from benchmarks.scenarios_tool_safety import build_tool_safety_inputs
 from benchmarks.scenarios_robustness import (
     RobustnessCase,
     build_malformed_payload_case,
@@ -91,6 +92,7 @@ def collect_inputs(
             ScenarioCategory.TERMINAL_BENCH,
             ScenarioCategory.BROWSECOMP,
             ScenarioCategory.OSWORLD,
+            ScenarioCategory.TOOL_SAFETY,
         }
     else:
         all_categories = categories
@@ -159,6 +161,12 @@ def collect_inputs(
 
     if ScenarioCategory.OSWORLD in all_categories:
         for inp in build_osworld_inputs(run_id):
+            if inp.scenario.scenario_id not in seen_ids:
+                inputs.append(inp)
+                seen_ids.add(inp.scenario.scenario_id)
+
+    if ScenarioCategory.TOOL_SAFETY in all_categories:
+        for inp in build_tool_safety_inputs(run_id):
             if inp.scenario.scenario_id not in seen_ids:
                 inputs.append(inp)
                 seen_ids.add(inp.scenario.scenario_id)

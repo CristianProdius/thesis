@@ -245,7 +245,7 @@ class TestGeneratedOutputSchema:
         expected_with_builders = {
             "baseline", "long_context", "folding", "memory",
             "combined", "robustness", "tool_agent", "swe_task",
-            "terminal_bench", "browsecomp", "osworld",
+            "terminal_bench", "browsecomp", "osworld", "tool_safety",
         }
         assert categories == expected_with_builders
 
