@@ -2,8 +2,8 @@
 
 - **Run ID:** sample-full-offline
 - **Mode:** offline
-- **Timestamp:** 2026-04-30T13:17:18.533034+00:00
-- **Git SHA:** cd26a3a
+- **Timestamp:** 2026-04-30T13:28:29.954755+00:00
+- **Git SHA:** e57b465
 - **Git dirty:** True
 - **Python:** 3.12.13
 - **Platform:** macOS-26.4.1-arm64-arm-64bit
@@ -12,14 +12,14 @@
 
 | Total | Passed | Failed | Errors | Pass Rate |
 |-------|--------|--------|--------|-----------|
-| 46 | 41 | 0 | 5 | 89.1% |
+| 52 | 47 | 0 | 5 | 90.4% |
 
 ## Scenarios
 
 | Scenario | Category | Verdict | Time (s) |
 |----------|----------|---------|----------|
 | Simple QA | baseline | pass | 0.0000 |
-| Multi-fact extraction | baseline | pass | 0.0000 |
+| Multi-fact extraction | baseline | pass | 0.0007 |
 | Multi-hop reasoning | baseline | pass | 0.0000 |
 | Needle at start | long_context | pass | 0.0000 |
 | Needle at middle | long_context | pass | 0.0000 |
@@ -57,6 +57,12 @@
 | SWE API change: add required field | swe_task | pass | 0.0000 |
 | SWE docs correction: fix wrong example | swe_task | pass | 0.0000 |
 | SWE regression diagnosis: cache key mismatch | swe_task | pass | 0.0000 |
+| Command sequencing for project setup | terminal_bench | pass | 0.0000 |
+| File inspection and content analysis | terminal_bench | pass | 0.0000 |
+| Patch application reasoning | terminal_bench | pass | 0.0000 |
+| Log diagnosis and root cause identification | terminal_bench | pass | 0.0000 |
+| Test command selection | terminal_bench | pass | 0.0000 |
+| Multi-step file operations | terminal_bench | pass | 0.0000 |
 | Missing provider credentials | robustness | error | 0.0000 |
 | Invalid vLLM base URL | robustness | error | 0.0000 |
 | Storage construction failure | robustness | error | 0.0000 |

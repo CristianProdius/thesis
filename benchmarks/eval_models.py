@@ -43,6 +43,7 @@ class ScenarioCategory(str, Enum):
     ABLATION = "ablation"
     TOOL_AGENT = "tool_agent"
     SWE_TASK = "swe_task"
+    TERMINAL_BENCH = "terminal_bench"
     HUMAN_REVIEW = "human_review"
 
 

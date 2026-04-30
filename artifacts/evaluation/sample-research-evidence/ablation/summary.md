@@ -2,8 +2,8 @@
 
 - **Run ID:** sample-ablation
 - **Mode:** offline
-- **Timestamp:** 2026-04-30T13:17:18.563406+00:00
-- **Git SHA:** cd26a3a
+- **Timestamp:** 2026-04-30T13:28:29.983418+00:00
+- **Git SHA:** e57b465
 - **Git dirty:** True
 - **Python:** 3.12.13
 - **Platform:** macOS-26.4.1-arm64-arm-64bit
@@ -80,6 +80,6 @@
 |--------|-----------|--------------|--------|---------------|----------------|
 | folding_only | +0.0pp | -0.0000 | +0 | +0.00 | +0 |
 | memory_only | +0.0pp | +0.0000 | +0 | +0.00 | +33 |
-| folding_memory | +0.0pp | -0.0000 | +0 | +0.00 | +33 |
+| folding_memory | +0.0pp | +0.0000 | +0 | +0.00 | +33 |
 
 

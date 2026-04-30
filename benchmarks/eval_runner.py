@@ -39,6 +39,7 @@ from benchmarks.scenarios_long_context_advanced import (
 from benchmarks.scenarios_memory import build_memory_inputs
 from benchmarks.scenarios_memory_quality import build_memory_quality_inputs
 from benchmarks.scenarios_swe_tasks import build_swe_task_inputs
+from benchmarks.scenarios_terminal_bench_lite import build_terminal_bench_inputs
 from benchmarks.scenarios_tool_agent import build_tool_agent_inputs
 from benchmarks.scenarios_robustness import (
     RobustnessCase,
@@ -85,6 +86,7 @@ def collect_inputs(
             ScenarioCategory.COMBINED,
             ScenarioCategory.TOOL_AGENT,
             ScenarioCategory.SWE_TASK,
+            ScenarioCategory.TERMINAL_BENCH,
         }
     else:
         all_categories = categories
@@ -135,6 +137,12 @@ def collect_inputs(
 
     if ScenarioCategory.SWE_TASK in all_categories:
         for inp in build_swe_task_inputs(run_id):
+            if inp.scenario.scenario_id not in seen_ids:
+                inputs.append(inp)
+                seen_ids.add(inp.scenario.scenario_id)
+
+    if ScenarioCategory.TERMINAL_BENCH in all_categories:
+        for inp in build_terminal_bench_inputs(run_id):
             if inp.scenario.scenario_id not in seen_ids:
                 inputs.append(inp)
                 seen_ids.add(inp.scenario.scenario_id)
