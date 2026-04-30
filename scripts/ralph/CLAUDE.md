@@ -9,23 +9,23 @@ Hard constraints:
 - Do not push to any remote.
 - Do not run paid live model benchmarks.
 - Do not call OpenAI, Anthropic, OpenRouter, vLLM, or any other live provider from automated tests or benchmarks.
-- Implement deterministic/offline infrastructure only unless a story explicitly says otherwise.
-- Leave untracked `uv.lock` untouched unless a story explicitly asks to adopt it.
+- Implement deterministic/offline infrastructure by default. Live benchmark plumbing may be implemented only when a story explicitly asks for guarded live support, but Ralph must never execute live paid calls.
+- `uv.lock` is now tracked; keep it consistent if dependency metadata changes.
 - Do not edit nested upstream repositories (`rlm-core`, `fold-agent`, `mem0`, `ralph-orchestrator`) except to read them for reference.
 - Keep commits local and truthful. Do not backdate commits.
-- Work on `main`; this run is intentionally local-only and will be pushed manually later by the project owner.
+- Work on `codex/research-evidence-suite`; this run is intentionally local-only and will be pushed manually later by the project owner.
 
 Required verification commands for most stories:
 
 ```bash
 PYTHONPYCACHEPREFIX=/private/tmp/codex-pycache .venv/bin/python -m pytest -q
-.venv/bin/python -m ruff check src tests benchmarks
-PYTHONPYCACHEPREFIX=/private/tmp/codex-pycache .venv/bin/python -m compileall src benchmarks
+.venv/bin/python -m ruff check src tests benchmarks tools
+PYTHONPYCACHEPREFIX=/private/tmp/codex-pycache .venv/bin/python -m compileall src benchmarks tools
 ```
 
 When a story touches only a small area, run focused tests first, then the full checks above before committing.
 
-The implementation is expected to be research-grade: deterministic evaluation artifacts, clear methodology docs, robust failure modes, and CI-ready commands matter as much as code.
+The implementation is expected to be research-grade: ablation evidence, deterministic evaluation artifacts, clear methodology docs, robust failure modes, human-review evidence, and CI-ready commands matter as much as code.
 
 You are an autonomous coding agent working on a software project.
 
