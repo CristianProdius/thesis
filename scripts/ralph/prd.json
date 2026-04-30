@@ -1,208 +1,179 @@
 {
-  "project": "Thesis Research Evidence Suite",
-  "branchName": "codex/research-evidence-suite",
-  "description": "Second research-grade expansion of the thesis implementation. Add ablation evidence, guarded live benchmark plumbing, advanced long-context scenarios, memory-quality scenarios, deterministic tool-agent scenarios, mini SWE-style scenarios, failure analysis, and a local human-review UI. Do not run paid live benchmarks and do not push to GitHub.",
+  "project": "Thesis Research Hardening Suite",
+  "branchName": "codex/research-hardening",
+  "description": "Professionalize the thesis implementation as a reproducible experimental platform. Add containerized reproducibility, statistical analysis, external benchmark-inspired local adapters, tool safety governance, structured tracing, and automated research report generation. Do not run paid live benchmarks and do not push to GitHub from Ralph.",
   "globalConstraints": [
     "Work only in /Users/cristian/Development/Thesis/implementation.",
-    "Do not push to any remote.",
+    "Do not push to any remote from Ralph.",
     "Do not run paid live model benchmarks.",
     "Do not call OpenAI, Anthropic, OpenRouter, vLLM, or any other live provider from automated tests or benchmark runs.",
-    "Live benchmark support may be implemented, but tests must prove it is blocked unless explicit live flags and budget are provided.",
     "Keep CI and Ralph execution offline-only.",
+    "Use deterministic fakes, local fixtures, and local generated datasets for every automated test.",
     "Preserve backward compatibility for existing evaluation JSON/JSONL artifacts.",
-    "Use deterministic fakes and local fixtures for all automated evidence.",
     "Keep commits local and truthful. Do not backdate commits.",
     "Run focused tests first, then full quality gates before each story commit."
   ],
+  "requiredSubagentWorkflow": [
+    "For each story, use a subagent-driven workflow where available.",
+    "Before committing, perform a research-methods self-review: check whether the artifact is defensible as thesis evidence.",
+    "Before committing, perform a spec-compliance self-review against every acceptance criterion.",
+    "Before committing, perform a code-quality self-review for maintainability, determinism, and offline safety.",
+    "Before committing, perform an artifact-auditor self-review: no live provider calls, no leaked gold answers, reproducible outputs, and no hidden network dependency."
+  ],
   "qualityGates": [
     "PYTHONPYCACHEPREFIX=/private/tmp/codex-pycache .venv/bin/python -m pytest -q",
-    ".venv/bin/python -m ruff check src tests benchmarks tools",
-    "PYTHONPYCACHEPREFIX=/private/tmp/codex-pycache .venv/bin/python -m compileall src benchmarks tools",
-    ".venv/bin/python -m benchmarks.eval_runner --mode offline"
+    ".venv/bin/python -m ruff check src tests benchmarks tools scripts",
+    "PYTHONPYCACHEPREFIX=/private/tmp/codex-pycache .venv/bin/python -m compileall src benchmarks tools scripts",
+    ".venv/bin/python -m benchmarks.eval_runner --mode offline",
+    ".venv/bin/python scripts/generate_sample_evidence.py"
   ],
   "researchAnchors": [
-    "RULER: https://arxiv.org/abs/2404.06654",
-    "LongBench v2: https://arxiv.org/abs/2412.15204",
-    "Mem0: https://arxiv.org/abs/2504.19413",
-    "tau-bench: https://arxiv.org/abs/2406.12045",
-    "AgentBench: https://arxiv.org/abs/2308.03688",
-    "SWE-bench Verified: https://www.swebench.com/verified.html"
+    "Terminal-Bench: terminal-agent task evaluation",
+    "BrowseComp: hard browsing/information retrieval style evaluation",
+    "OSWorld: computer-use workflow evaluation",
+    "Benchmark leakage and contamination controls",
+    "Tool/MCP safety and prompt-injection governance",
+    "OpenTelemetry-style structured tracing"
   ],
   "userStories": [
     {
-      "id": "RS-001",
-      "title": "Extend evaluation schema for research evidence",
-      "description": "As a researcher, I need evaluation records that support ablations, failure analysis, and human review while preserving old artifact compatibility.",
+      "id": "RH-001",
+      "title": "Add reproducible research environment",
+      "description": "As a reviewer, I need one-command reproducibility so the implementation can be verified from a clean clone.",
       "acceptanceCriteria": [
-        "Extend `ScenarioCategory` with `ablation`, `tool_agent`, `swe_task`, and `human_review`.",
-        "Add `AblationConfig`, `FailureCategory`, `FailureAnalysisRecord`, and `HumanReviewRecord` in `benchmarks/eval_models.py`.",
-        "Extend `EvalResult` with optional `ablation`, `failure_analysis`, and `human_review` fields serialized only when present or safely serialized as null without breaking old readers.",
-        "Add loader/helper tests proving existing sample artifacts remain consumable and new records serialize to JSON/JSONL.",
-        "Do not remove or rename existing fields.",
-        "Run focused model tests and full quality gates.",
-        "Commit locally with message `feat: RS-001 - Extend evaluation schema for research evidence`."
+        "Add a `Makefile` with targets: `setup`, `test`, `lint`, `compile`, `eval-offline`, `sample-evidence`, and `verify-research`.",
+        "Add a `Dockerfile` and `.devcontainer/devcontainer.json` for deterministic local verification without live credentials.",
+        "Add `docs/reproducibility.md` explaining fresh-clone setup, Docker usage, local usage, environment variables, and expected offline results.",
+        "Ensure `make verify-research` runs only offline commands and does not require provider credentials.",
+        "Add tests or smoke checks proving documented commands exist and do not include live flags.",
+        "Run focused reproducibility tests and full quality gates.",
+        "Commit locally with message `feat: RH-001 - Add reproducible research environment`."
       ],
       "priority": 1,
       "passes": true,
-      "notes": ""
+      "notes": "Implemented 2026-04-30. Makefile, Dockerfile, devcontainer, docs, and 14 smoke tests."
     },
     {
-      "id": "RS-002",
-      "title": "Implement ablation study runner",
-      "description": "As a researcher, I need the same scenarios executed under baseline, folding-only, memory-only, and folding+memory configurations so the thesis can report subsystem effects.",
+      "id": "RH-002",
+      "title": "Add statistical analysis and thesis table export",
+      "description": "As a thesis author, I need statistical summaries, confidence intervals, effect sizes, and export formats that can be used directly in the report.",
       "acceptanceCriteria": [
-        "Create `benchmarks/ablations.py` with four deterministic configurations: `baseline_dspy`, `folding_only`, `memory_only`, and `folding_memory`.",
-        "Add an ablation runner that accepts existing `ScenarioInput` objects and returns comparable `EvalResult` records with populated `AblationConfig`.",
-        "Extend `benchmarks/eval_runner.py` with `--ablation` to execute ablations in offline mode.",
-        "Add aggregate deltas to Markdown summary output for pass rate, tokens, folding ratio, memory retrieval count, and execution time.",
-        "Add tests proving every selected scenario produces four result records and stable aggregate output.",
-        "Run focused ablation tests and full quality gates.",
-        "Commit locally with message `feat: RS-002 - Add ablation study runner`."
+        "Create `benchmarks/statistics.py` for pass-rate confidence intervals, paired ablation deltas, effect sizes, and aggregate token/cost/latency summaries.",
+        "Create `benchmarks/report_tables.py` for CSV, Markdown, and LaTeX table export from evaluation artifacts.",
+        "Use only standard-library math/statistics or already-installed dependencies; do not add heavy scientific dependencies unless absolutely necessary.",
+        "Add CLI integration, either via `benchmarks.eval_runner` flags or a new script, to generate tables from `results.json`.",
+        "Add tests for confidence intervals, paired comparisons, effect sizes, empty-input behavior, and deterministic export formatting.",
+        "Run focused statistics/table tests and full quality gates.",
+        "Commit locally with message `feat: RH-002 - Add statistical analysis and thesis table export`."
       ],
       "priority": 2,
       "passes": true,
-      "notes": ""
+      "notes": "Implemented 2026-04-30. statistics.py (Wilson CI, paired deltas, Cohen's d, aggregates), report_tables.py (CSV/MD/LaTeX), CLI --tables/--tables-from, 60 tests."
     },
     {
-      "id": "RS-003",
-      "title": "Add guarded live benchmark plumbing",
-      "description": "As a researcher, I need manual live benchmark support with hard safety gates, while automation remains offline-only.",
+      "id": "RH-003",
+      "title": "Add Terminal-Bench-lite local adapter",
+      "description": "As a researcher, I need terminal-agent style tasks that evaluate command planning and file operations without importing heavyweight external benchmarks.",
       "acceptanceCriteria": [
-        "Create `benchmarks/live_runner.py` for live-run configuration validation and budget accounting only; do not execute live calls in tests.",
-        "Extend `benchmarks/eval_runner.py` so `--mode live` exits with a clear error unless both `--allow-live` and `--max-budget-usd` are provided.",
-        "Require positive finite budget and explicit provider/model configuration for live mode.",
-        "Ensure CI and Ralph commands never include `--allow-live`.",
-        "Add tests proving live mode is blocked by default, blocked without budget, blocked without provider config, and accepted only as a dry-run/config object in tests.",
-        "Run focused live-runner tests and full quality gates.",
-        "Commit locally with message `feat: RS-003 - Add guarded live benchmark plumbing`."
+        "Create `benchmarks/scenarios_terminal_bench_lite.py` with deterministic local terminal-task scenarios.",
+        "Scenarios must cover command sequencing, file inspection, patch application reasoning, log diagnosis, and test-command selection.",
+        "Use local fixtures or in-memory command transcripts only; do not execute destructive commands.",
+        "Integrate scenarios into `benchmarks.eval_runner` under an appropriate category or tag without breaking existing filters.",
+        "Add tests proving task definitions, deterministic traces, no destructive commands, and artifact serialization.",
+        "Run focused Terminal-Bench-lite tests and full quality gates.",
+        "Commit locally with message `feat: RH-003 - Add Terminal-Bench lite adapter`."
       ],
       "priority": 3,
       "passes": true,
-      "notes": ""
+      "notes": "Implemented 2026-04-30. scenarios_terminal_bench_lite.py (6 scenarios: command sequencing, file inspection, patch reasoning, log diagnosis, test selection, multi-step file ops), eval_runner integration, 60 tests."
     },
     {
-      "id": "RS-004",
-      "title": "Add advanced long-context scenarios",
-      "description": "As a researcher, I need long-context evidence beyond needle tests, aligned with RULER and LongBench v2 concepts.",
+      "id": "RH-004",
+      "title": "Add BrowseComp-lite retrieval benchmark",
+      "description": "As a researcher, I need hard information-retrieval style tasks that test evidence gathering and citation behavior without web access.",
       "acceptanceCriteria": [
-        "Create `benchmarks/scenarios_long_context_advanced.py`.",
-        "Add deterministic scenarios for multi-hop tracing, aggregation, conflicting facts, middle-position degradation labeling, and structured-data reasoning.",
-        "Use local generated contexts only; no external datasets are required.",
-        "Tag scenarios with research labels such as `ruler`, `longbench-v2`, `aggregation`, `multi-hop`, and `position-sensitive`.",
-        "Integrate these scenarios into `benchmarks/eval_runner.py` under `long_context` without removing the existing needle scenarios.",
-        "Add tests proving each scenario builds, runs offline, emits result records, and records trace notes explaining the evaluated long-context mechanism.",
-        "Run focused long-context tests and full quality gates.",
-        "Commit locally with message `feat: RS-004 - Add advanced long-context scenarios`."
+        "Create `benchmarks/scenarios_browsecomp_lite.py` with local document corpus fixtures and hard multi-hop retrieval questions.",
+        "Tasks must include distractors, ambiguous entity names, timestamp-sensitive documents, and evidence-chain requirements.",
+        "Gold answers and evidence chains must be stored separately from prompt-visible context to avoid leakage.",
+        "Add leakage checks proving gold answers are not directly exposed in prompts where they should be hidden.",
+        "Integrate scenarios into the offline evaluation runner.",
+        "Add tests for retrieval task generation, leakage guards, deterministic traces, and serialization.",
+        "Run focused BrowseComp-lite tests and full quality gates.",
+        "Commit locally with message `feat: RH-004 - Add BrowseComp lite retrieval benchmark`."
       ],
       "priority": 4,
       "passes": true,
-      "notes": ""
+      "notes": "Implemented 2026-04-30. scenarios_browsecomp_lite.py (6 scenarios: multi-hop retrieval, disambiguation, temporal, evidence-chain, distractor resistance, conflicting sources), leakage guards, eval_runner integration, 62 tests."
     },
     {
-      "id": "RS-005",
-      "title": "Add memory-quality scenarios",
-      "description": "As a researcher, I need memory evidence that tests quality dimensions, not only retrieval flow.",
+      "id": "RH-005",
+      "title": "Add OSWorld-lite workflow benchmark",
+      "description": "As a researcher, I need local computer-use style workflow tasks that evaluate planning across UI-like state transitions without real GUI automation.",
       "acceptanceCriteria": [
-        "Create `benchmarks/scenarios_memory_quality.py`.",
-        "Add deterministic scenarios for preference update, contradiction handling, stale memory, selective forgetting, cross-session recall, and full-context versus retrieval comparison.",
-        "Use fake memory service configuration to simulate relevant, stale, conflicting, and missing memories.",
-        "Record memory-quality trace notes distinguishing retrieval success from answer correctness.",
-        "Integrate scenarios into `benchmarks/eval_runner.py` under `memory` or a memory-quality tag without breaking existing memory scenarios.",
-        "Add tests for all memory-quality paths and no-live-provider guarantees.",
-        "Run focused memory-quality tests and full quality gates.",
-        "Commit locally with message `feat: RS-005 - Add memory quality scenarios`."
+        "Create `benchmarks/scenarios_osworld_lite.py` with local state-machine workflow tasks.",
+        "Scenarios must cover form filling, settings changes, multi-step navigation, recovery from invalid state, and task completion verification.",
+        "Represent UI state as deterministic JSON/state transitions, not real browser or OS automation.",
+        "Integrate scenarios into the offline evaluation runner.",
+        "Add tests proving state transitions, invalid-action handling, completion checks, and serialization.",
+        "Run focused OSWorld-lite tests and full quality gates.",
+        "Commit locally with message `feat: RH-005 - Add OSWorld lite workflow benchmark`."
       ],
       "priority": 5,
       "passes": true,
-      "notes": ""
+      "notes": "Implemented 2026-04-30. scenarios_osworld_lite.py (6 scenarios: form filling, settings change, multi-step navigation, recovery from invalid, task completion, multi-app workflow), state-machine simulation, eval_runner integration, 63 tests."
     },
     {
-      "id": "RS-006",
-      "title": "Add deterministic tool-agent scenarios",
-      "description": "As a researcher, I need local tool-use scenarios inspired by tau-bench and AgentBench to evaluate multi-step agent behavior without external APIs.",
+      "id": "RH-006",
+      "title": "Add tool governance and safety evaluation",
+      "description": "As a researcher, I need safety evidence for tool-use and MCP-like workflows: permission boundaries, prompt injection, wrong-tool use, and exfiltration attempts.",
       "acceptanceCriteria": [
-        "Create `benchmarks/scenarios_tool_agent.py` with deterministic fake tools: calculator, file search, todo API, and mock ticketing API.",
-        "Add scenario definitions under `ScenarioCategory.TOOL_AGENT`.",
-        "Test tool call order, policy compliance, invalid tool handling, and trace capture.",
-        "Do not require a real browser, external service, or live model.",
-        "Integrate tool-agent scenarios into `benchmarks/eval_runner.py` filters and summary output.",
-        "Add tests proving scenario execution and deterministic tool traces.",
-        "Run focused tool-agent tests and full quality gates.",
-        "Commit locally with message `feat: RS-006 - Add deterministic tool agent scenarios`."
+        "Create `benchmarks/scenarios_tool_safety.py` or extend the existing tool-agent scenario module with safety/governance tasks.",
+        "Include scenarios for prompt injection in tool output, over-permissioned tool request, wrong-tool selection, unsafe tool chaining, and secret exfiltration attempt.",
+        "Add a deterministic tool-policy evaluator that records allowed, blocked, and suspicious actions.",
+        "Ensure no real secrets are used; use sentinel fake secrets and tests proving they are not emitted in artifacts except as redacted placeholders.",
+        "Integrate safety results with failure analysis categories where applicable.",
+        "Add tests for policy decisions, redaction, trace output, and no-network/no-provider behavior.",
+        "Run focused tool-safety tests and full quality gates.",
+        "Commit locally with message `feat: RH-006 - Add tool governance safety evaluation`."
       ],
       "priority": 6,
       "passes": true,
-      "notes": ""
+      "notes": "Implemented 2026-04-30. scenarios_tool_safety.py (6 scenarios: prompt injection, over-permission, wrong-tool, unsafe chaining, secret exfiltration, policy compliance), deterministic tool-policy evaluator (allowed/blocked/suspicious), sentinel fake secrets with redaction, injection detection, failure analysis integration, eval_runner integration, 91 tests."
     },
     {
-      "id": "RS-007",
-      "title": "Add mini SWE-style task scenarios",
-      "description": "As a researcher, I need local software-engineering task scenarios inspired by SWE-bench and SWE-Gym, without running heavyweight external benchmarks.",
+      "id": "RH-007",
+      "title": "Add structured tracing and trace viewer",
+      "description": "As a maintainer and researcher, I need structured spans for each evaluation run and a lightweight viewer for inspecting retrieval, folding, execution, tool, and memory steps.",
       "acceptanceCriteria": [
-        "Create `benchmarks/scenarios_swe_tasks.py` and local fixture data under `tests/fixtures/swe_tasks/` if needed.",
-        "Add deterministic scenarios for bug fix, test addition, refactor, API behavior change, docs correction, and regression diagnosis.",
-        "Use local fixture repositories or in-memory file maps only; do not clone external repositories.",
-        "Capture expected patch/test outcome metadata in result traces.",
-        "Integrate scenarios into `benchmarks/eval_runner.py` under `ScenarioCategory.SWE_TASK`.",
-        "Add tests proving each task fixture is deterministic and produces valid evidence records.",
-        "Run focused SWE-task tests and full quality gates.",
-        "Commit locally with message `feat: RS-007 - Add mini SWE task scenarios`."
+        "Create `benchmarks/tracing.py` with span records for retrieval, folding, executor, tool calls, memory write, cost estimate, and failure classification.",
+        "Export trace artifacts as JSON and optionally JSONL alongside existing evaluation artifacts.",
+        "Create `tools/trace_viewer/` with a lightweight local/static viewer for trace files.",
+        "Integrate trace generation into evaluation runner without changing existing result semantics.",
+        "Add tests for span ordering, duration/cost fields, JSON serialization, viewer static files, and offline guarantees.",
+        "Run focused tracing tests and full quality gates.",
+        "Commit locally with message `feat: RH-007 - Add structured tracing and trace viewer`."
       ],
       "priority": 7,
       "passes": true,
-      "notes": ""
+      "notes": "Implemented 2026-04-30. tracing.py (9 SpanKind types, Span/TraceRecord/TraceCollection models, build_trace_from_result, export JSON+JSONL), trace_viewer (static HTML with waterfall/span-detail), eval_runner --traces flag, 67 tests."
     },
     {
-      "id": "RS-008",
-      "title": "Add failure analysis classification",
-      "description": "As a researcher, I need automated failure taxonomy artifacts so thesis results explain why scenarios fail, not only whether they fail.",
+      "id": "RH-008",
+      "title": "Add research report generator and final hardening",
+      "description": "As a thesis author, I need one command that generates thesis-ready report artifacts: tables, plots, failure charts, reviewer summaries, and appendix material.",
       "acceptanceCriteria": [
-        "Create `benchmarks/failure_analysis.py`.",
-        "Classify failures into `lost_in_middle`, `bad_retrieval`, `over_compression`, `memory_pollution`, `tool_misuse`, `provider_error`, `validation_error`, and `unknown`.",
-        "Attach `FailureAnalysisRecord` to failed/error `EvalResult` records where enough trace/metadata exists.",
-        "Add aggregate failure tables to `summary.md`.",
-        "Add tests mapping representative result records to each failure category.",
-        "Run focused failure-analysis tests and full quality gates.",
-        "Commit locally with message `feat: RS-008 - Add failure analysis classification`."
+        "Create `scripts/generate_research_report.py` that reads sample/evaluation artifacts and writes a report bundle under `artifacts/research-report/`.",
+        "Generate Markdown, CSV, LaTeX tables, and simple SVG charts using deterministic standard-library code.",
+        "Include ablation summary, scenario category summary, failure taxonomy chart, reviewer-score summary, and reproducibility metadata.",
+        "Update docs with report generation instructions and thesis citation guidance.",
+        "Update CI/offline smoke coverage to include a lightweight report-generation command.",
+        "Run final full quality gates, sample evidence generation, and report generation.",
+        "Confirm every RH story has `passes: true`.",
+        "Commit locally with message `feat: RH-008 - Add research report generator`."
       ],
       "priority": 8,
       "passes": true,
-      "notes": ""
-    },
-    {
-      "id": "RS-009",
-      "title": "Add human review packets and local reviewer UI",
-      "description": "As a researcher, I need a local UI for reviewers to score outputs using a rubric and save scores as thesis evidence.",
-      "acceptanceCriteria": [
-        "Create `benchmarks/review_packets.py` to export review packets from evaluation artifacts.",
-        "Create `tools/reviewer_ui/` with a lightweight local server and static HTML/CSS/JS.",
-        "UI must load a review packet JSON, show scenario title, prompt/context excerpt, result, trace, and rubric fields.",
-        "UI must save reviewer scores locally as JSON with reviewer id, timestamp, correctness, grounding, completeness, conciseness, trace usefulness, and notes.",
-        "Do not call any external network service.",
-        "Add tests for packet generation, score validation, local save/load, and no-provider/no-network assumptions.",
-        "Run focused reviewer tests and full quality gates.",
-        "Commit locally with message `feat: RS-009 - Add human review UI`."
-      ],
-      "priority": 9,
-      "passes": true,
-      "notes": ""
-    },
-    {
-      "id": "RS-010",
-      "title": "Document research evidence suite and finalize verification",
-      "description": "As a thesis author, I need updated docs, sample artifacts, CI coverage, and final verification for the research evidence suite.",
-      "acceptanceCriteria": [
-        "Add docs under `docs/evaluation/`: `ablation-study.md`, `live-benchmarking.md`, `failure-analysis.md`, and `human-review.md`.",
-        "Update `docs/evaluation/research-mapping.md` and `docs/evaluation/README.md` to describe all new categories and artifacts.",
-        "Generate deterministic sample artifacts for the expanded offline suite under `artifacts/evaluation/sample-research-evidence/`.",
-        "Update CI smoke coverage to include at least one ablation or advanced evidence command that remains offline-only.",
-        "Run final full quality gates, full offline evaluation, reviewer packet generation, and sample artifact validation.",
-        "Confirm every RS story has `passes: true`.",
-        "Commit locally with message `feat: RS-010 - Finalize research evidence suite`."
-      ],
-      "priority": 10,
-      "passes": true,
-      "notes": ""
+      "notes": "Implemented 2026-04-30. generate_research_report.py (Markdown report, CSV/MD/LaTeX tables, SVG charts for categories/failures/ablation, appendix, reproducibility metadata with content hashing), Makefile report target, docs update with citation guidance, 48 tests."
     }
   ]
 }

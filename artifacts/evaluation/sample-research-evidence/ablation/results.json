@@ -2,8 +2,8 @@
   "metadata": {
     "run_id": "sample-ablation",
     "mode": "offline",
-    "timestamp": "2026-04-30T10:21:02.598213+00:00",
-    "git_sha": "5521273",
+    "timestamp": "2026-04-30T14:16:21.875357+00:00",
+    "git_sha": "391dcc1",
     "git_dirty": true,
     "python_version": "3.12.13 (main, Mar  3 2026, 15:35:03) [Clang 21.1.4 ]",
     "platform": "macOS-26.4.1-arm64-arm-64bit"
@@ -17,7 +17,7 @@
   },
   "results": [
     {
-      "result_id": "42224af699aa",
+      "result_id": "30fa4462774e",
       "scenario": {
         "scenario_id": "baseline-simple-qa",
         "title": "Simple QA",
@@ -33,7 +33,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 1.799996243789792e-05,
+      "execution_time": 1.8250022549182177e-05,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -59,7 +59,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622541+00:00",
+      "timestamp": "2026-04-30T14:16:21.893712+00:00",
       "ablation": {
         "config_name": "baseline_dspy",
         "folding_enabled": false,
@@ -68,7 +68,7 @@
       }
     },
     {
-      "result_id": "72df63c71fa0",
+      "result_id": "fda65738d5d2",
       "scenario": {
         "scenario_id": "baseline-multi-fact",
         "title": "Multi-fact extraction",
@@ -84,7 +84,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 3.08395829051733e-06,
+      "execution_time": 3.125052899122238e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -110,7 +110,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622560+00:00",
+      "timestamp": "2026-04-30T14:16:21.893732+00:00",
       "ablation": {
         "config_name": "baseline_dspy",
         "folding_enabled": false,
@@ -119,7 +119,7 @@
       }
     },
     {
-      "result_id": "82516a10a343",
+      "result_id": "039e450865ea",
       "scenario": {
         "scenario_id": "baseline-multi-hop",
         "title": "Multi-hop reasoning",
@@ -135,7 +135,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 2.0420411601662636e-06,
+      "execution_time": 2.2080494090914726e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -161,7 +161,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622569+00:00",
+      "timestamp": "2026-04-30T14:16:21.893741+00:00",
       "ablation": {
         "config_name": "baseline_dspy",
         "folding_enabled": false,
@@ -170,7 +170,7 @@
       }
     },
     {
-      "result_id": "6bb8340f7225",
+      "result_id": "8acdbd862b74",
       "scenario": {
         "scenario_id": "long-context-needle-start",
         "title": "Needle at start",
@@ -180,365 +180,6 @@
           "long-context",
           "needle",
           "position-start"
-        ]
-      },
-      "run_id": "sample-ablation",
-      "mode": "offline",
-      "verdict": "pass",
-      "passed": true,
-      "execution_time": 1.8749851733446121e-06,
-      "usage": {
-        "model_usage": {
-          "fake-model": {
-            "total_calls": 1,
-            "total_input_tokens": 100,
-            "total_output_tokens": 50
-          }
-        }
-      },
-      "folding": null,
-      "memory": null,
-      "trace": {
-        "steps": [
-          "Scenario: Needle at start",
-          "QueryService.execute() called with fakes",
-          "Folding disabled \u2014 context passed to model at full length",
-          "Memory disabled",
-          "Response received in 0.0000s",
-          "PASS: expected content found in result",
-          "No folding stats emitted",
-          "No memory stats emitted"
-        ],
-        "notes": ""
-      },
-      "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622576+00:00",
-      "ablation": {
-        "config_name": "baseline_dspy",
-        "folding_enabled": false,
-        "memory_enabled": false,
-        "description": "DSPy baseline: no folding, no memory."
-      }
-    },
-    {
-      "result_id": "08c1aac91e96",
-      "scenario": {
-        "scenario_id": "long-context-needle-middle",
-        "title": "Needle at middle",
-        "category": "long_context",
-        "description": "Target fact placed in the middle of a long context.",
-        "tags": [
-          "long-context",
-          "needle",
-          "position-middle"
-        ]
-      },
-      "run_id": "sample-ablation",
-      "mode": "offline",
-      "verdict": "pass",
-      "passed": true,
-      "execution_time": 1.7909915186464787e-06,
-      "usage": {
-        "model_usage": {
-          "fake-model": {
-            "total_calls": 1,
-            "total_input_tokens": 100,
-            "total_output_tokens": 50
-          }
-        }
-      },
-      "folding": null,
-      "memory": null,
-      "trace": {
-        "steps": [
-          "Scenario: Needle at middle",
-          "QueryService.execute() called with fakes",
-          "Folding disabled \u2014 context passed to model at full length",
-          "Memory disabled",
-          "Response received in 0.0000s",
-          "PASS: expected content found in result",
-          "No folding stats emitted",
-          "No memory stats emitted"
-        ],
-        "notes": ""
-      },
-      "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622583+00:00",
-      "ablation": {
-        "config_name": "baseline_dspy",
-        "folding_enabled": false,
-        "memory_enabled": false,
-        "description": "DSPy baseline: no folding, no memory."
-      }
-    },
-    {
-      "result_id": "2047d5250593",
-      "scenario": {
-        "scenario_id": "long-context-needle-end",
-        "title": "Needle at end",
-        "category": "long_context",
-        "description": "Target fact placed at the end of a long context.",
-        "tags": [
-          "long-context",
-          "needle",
-          "position-end"
-        ]
-      },
-      "run_id": "sample-ablation",
-      "mode": "offline",
-      "verdict": "pass",
-      "passed": true,
-      "execution_time": 1.8749851733446121e-06,
-      "usage": {
-        "model_usage": {
-          "fake-model": {
-            "total_calls": 1,
-            "total_input_tokens": 100,
-            "total_output_tokens": 50
-          }
-        }
-      },
-      "folding": null,
-      "memory": null,
-      "trace": {
-        "steps": [
-          "Scenario: Needle at end",
-          "QueryService.execute() called with fakes",
-          "Folding disabled \u2014 context passed to model at full length",
-          "Memory disabled",
-          "Response received in 0.0000s",
-          "PASS: expected content found in result",
-          "No folding stats emitted",
-          "No memory stats emitted"
-        ],
-        "notes": ""
-      },
-      "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622590+00:00",
-      "ablation": {
-        "config_name": "baseline_dspy",
-        "folding_enabled": false,
-        "memory_enabled": false,
-        "description": "DSPy baseline: no folding, no memory."
-      }
-    },
-    {
-      "result_id": "59647103e183",
-      "scenario": {
-        "scenario_id": "long-context-multi-hop-tracing",
-        "title": "Multi-hop tracing in long context",
-        "category": "long_context",
-        "description": "Three facts scattered across a long context must be chained to answer the query. Aligned with RULER multi-key retrieval.",
-        "tags": [
-          "long-context",
-          "ruler",
-          "multi-hop",
-          "tracing"
-        ]
-      },
-      "run_id": "sample-ablation",
-      "mode": "offline",
-      "verdict": "pass",
-      "passed": true,
-      "execution_time": 1.7919810488820076e-06,
-      "usage": {
-        "model_usage": {
-          "fake-model": {
-            "total_calls": 1,
-            "total_input_tokens": 100,
-            "total_output_tokens": 50
-          }
-        }
-      },
-      "folding": null,
-      "memory": null,
-      "trace": {
-        "steps": [
-          "Scenario: Multi-hop tracing in long context",
-          "QueryService.execute() called with fakes",
-          "Folding disabled \u2014 context passed to model at full length",
-          "Memory disabled",
-          "Response received in 0.0000s",
-          "PASS: expected content found in result",
-          "No folding stats emitted",
-          "No memory stats emitted"
-        ],
-        "notes": ""
-      },
-      "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622597+00:00",
-      "ablation": {
-        "config_name": "baseline_dspy",
-        "folding_enabled": false,
-        "memory_enabled": false,
-        "description": "DSPy baseline: no folding, no memory."
-      }
-    },
-    {
-      "result_id": "5f74b3f2724a",
-      "scenario": {
-        "scenario_id": "long-context-aggregation",
-        "title": "Aggregation across long context",
-        "category": "long_context",
-        "description": "Multiple numeric facts are distributed throughout the context; the correct answer requires summing them. Aligned with RULER aggregation tasks.",
-        "tags": [
-          "long-context",
-          "ruler",
-          "aggregation"
-        ]
-      },
-      "run_id": "sample-ablation",
-      "mode": "offline",
-      "verdict": "pass",
-      "passed": true,
-      "execution_time": 1.8749851733446121e-06,
-      "usage": {
-        "model_usage": {
-          "fake-model": {
-            "total_calls": 1,
-            "total_input_tokens": 100,
-            "total_output_tokens": 50
-          }
-        }
-      },
-      "folding": null,
-      "memory": null,
-      "trace": {
-        "steps": [
-          "Scenario: Aggregation across long context",
-          "QueryService.execute() called with fakes",
-          "Folding disabled \u2014 context passed to model at full length",
-          "Memory disabled",
-          "Response received in 0.0000s",
-          "PASS: expected content found in result",
-          "No folding stats emitted",
-          "No memory stats emitted"
-        ],
-        "notes": ""
-      },
-      "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622603+00:00",
-      "ablation": {
-        "config_name": "baseline_dspy",
-        "folding_enabled": false,
-        "memory_enabled": false,
-        "description": "DSPy baseline: no folding, no memory."
-      }
-    },
-    {
-      "result_id": "dc26cc71d9c1",
-      "scenario": {
-        "scenario_id": "long-context-conflicting-facts",
-        "title": "Conflicting facts resolution",
-        "category": "long_context",
-        "description": "The context contains two contradictory statements at different positions; the correct answer is the most recent or authoritative version. Aligned with LongBench v2 reasoning under noise.",
-        "tags": [
-          "long-context",
-          "longbench-v2",
-          "conflicting-facts"
-        ]
-      },
-      "run_id": "sample-ablation",
-      "mode": "offline",
-      "verdict": "pass",
-      "passed": true,
-      "execution_time": 1.7919810488820076e-06,
-      "usage": {
-        "model_usage": {
-          "fake-model": {
-            "total_calls": 1,
-            "total_input_tokens": 100,
-            "total_output_tokens": 50
-          }
-        }
-      },
-      "folding": null,
-      "memory": null,
-      "trace": {
-        "steps": [
-          "Scenario: Conflicting facts resolution",
-          "QueryService.execute() called with fakes",
-          "Folding disabled \u2014 context passed to model at full length",
-          "Memory disabled",
-          "Response received in 0.0000s",
-          "PASS: expected content found in result",
-          "No folding stats emitted",
-          "No memory stats emitted"
-        ],
-        "notes": ""
-      },
-      "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622609+00:00",
-      "ablation": {
-        "config_name": "baseline_dspy",
-        "folding_enabled": false,
-        "memory_enabled": false,
-        "description": "DSPy baseline: no folding, no memory."
-      }
-    },
-    {
-      "result_id": "b54e71ec9734",
-      "scenario": {
-        "scenario_id": "long-context-middle-position-degradation",
-        "title": "Middle-position degradation label",
-        "category": "long_context",
-        "description": "A single target fact is placed in the middle third of a very long context. Labels the scenario for lost-in-the-middle analysis. Aligned with position-sensitivity research.",
-        "tags": [
-          "long-context",
-          "position-sensitive",
-          "lost-in-middle"
-        ]
-      },
-      "run_id": "sample-ablation",
-      "mode": "offline",
-      "verdict": "pass",
-      "passed": true,
-      "execution_time": 2.667016815394163e-06,
-      "usage": {
-        "model_usage": {
-          "fake-model": {
-            "total_calls": 1,
-            "total_input_tokens": 100,
-            "total_output_tokens": 50
-          }
-        }
-      },
-      "folding": null,
-      "memory": null,
-      "trace": {
-        "steps": [
-          "Scenario: Middle-position degradation label",
-          "QueryService.execute() called with fakes",
-          "Folding disabled \u2014 context passed to model at full length",
-          "Memory disabled",
-          "Response received in 0.0000s",
-          "PASS: expected content found in result",
-          "No folding stats emitted",
-          "No memory stats emitted"
-        ],
-        "notes": ""
-      },
-      "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622617+00:00",
-      "ablation": {
-        "config_name": "baseline_dspy",
-        "folding_enabled": false,
-        "memory_enabled": false,
-        "description": "DSPy baseline: no folding, no memory."
-      }
-    },
-    {
-      "result_id": "45342f1842a3",
-      "scenario": {
-        "scenario_id": "long-context-structured-data-reasoning",
-        "title": "Structured-data reasoning in long context",
-        "category": "long_context",
-        "description": "A JSON table embedded within long filler text requires field extraction and comparison. Aligned with LongBench v2 structured reasoning tasks.",
-        "tags": [
-          "long-context",
-          "longbench-v2",
-          "aggregation",
-          "structured-data"
         ]
       },
       "run_id": "sample-ablation",
@@ -559,6 +200,365 @@
       "memory": null,
       "trace": {
         "steps": [
+          "Scenario: Needle at start",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-30T14:16:21.893749+00:00",
+      "ablation": {
+        "config_name": "baseline_dspy",
+        "folding_enabled": false,
+        "memory_enabled": false,
+        "description": "DSPy baseline: no folding, no memory."
+      }
+    },
+    {
+      "result_id": "fda6f39b0845",
+      "scenario": {
+        "scenario_id": "long-context-needle-middle",
+        "title": "Needle at middle",
+        "category": "long_context",
+        "description": "Target fact placed in the middle of a long context.",
+        "tags": [
+          "long-context",
+          "needle",
+          "position-middle"
+        ]
+      },
+      "run_id": "sample-ablation",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 1.8749851733446121e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Needle at middle",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-30T14:16:21.893756+00:00",
+      "ablation": {
+        "config_name": "baseline_dspy",
+        "folding_enabled": false,
+        "memory_enabled": false,
+        "description": "DSPy baseline: no folding, no memory."
+      }
+    },
+    {
+      "result_id": "9b8c868b814b",
+      "scenario": {
+        "scenario_id": "long-context-needle-end",
+        "title": "Needle at end",
+        "category": "long_context",
+        "description": "Target fact placed at the end of a long context.",
+        "tags": [
+          "long-context",
+          "needle",
+          "position-end"
+        ]
+      },
+      "run_id": "sample-ablation",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 2.040993422269821e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Needle at end",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-30T14:16:21.893765+00:00",
+      "ablation": {
+        "config_name": "baseline_dspy",
+        "folding_enabled": false,
+        "memory_enabled": false,
+        "description": "DSPy baseline: no folding, no memory."
+      }
+    },
+    {
+      "result_id": "f727c0726b13",
+      "scenario": {
+        "scenario_id": "long-context-multi-hop-tracing",
+        "title": "Multi-hop tracing in long context",
+        "category": "long_context",
+        "description": "Three facts scattered across a long context must be chained to answer the query. Aligned with RULER multi-key retrieval.",
+        "tags": [
+          "long-context",
+          "ruler",
+          "multi-hop",
+          "tracing"
+        ]
+      },
+      "run_id": "sample-ablation",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 1.8330174498260021e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Multi-hop tracing in long context",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-30T14:16:21.893772+00:00",
+      "ablation": {
+        "config_name": "baseline_dspy",
+        "folding_enabled": false,
+        "memory_enabled": false,
+        "description": "DSPy baseline: no folding, no memory."
+      }
+    },
+    {
+      "result_id": "e4c21709a8cd",
+      "scenario": {
+        "scenario_id": "long-context-aggregation",
+        "title": "Aggregation across long context",
+        "category": "long_context",
+        "description": "Multiple numeric facts are distributed throughout the context; the correct answer requires summing them. Aligned with RULER aggregation tasks.",
+        "tags": [
+          "long-context",
+          "ruler",
+          "aggregation"
+        ]
+      },
+      "run_id": "sample-ablation",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 1.8749851733446121e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Aggregation across long context",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-30T14:16:21.893778+00:00",
+      "ablation": {
+        "config_name": "baseline_dspy",
+        "folding_enabled": false,
+        "memory_enabled": false,
+        "description": "DSPy baseline: no folding, no memory."
+      }
+    },
+    {
+      "result_id": "e81239b32c0b",
+      "scenario": {
+        "scenario_id": "long-context-conflicting-facts",
+        "title": "Conflicting facts resolution",
+        "category": "long_context",
+        "description": "The context contains two contradictory statements at different positions; the correct answer is the most recent or authoritative version. Aligned with LongBench v2 reasoning under noise.",
+        "tags": [
+          "long-context",
+          "longbench-v2",
+          "conflicting-facts"
+        ]
+      },
+      "run_id": "sample-ablation",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 1.8330174498260021e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Conflicting facts resolution",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-30T14:16:21.893785+00:00",
+      "ablation": {
+        "config_name": "baseline_dspy",
+        "folding_enabled": false,
+        "memory_enabled": false,
+        "description": "DSPy baseline: no folding, no memory."
+      }
+    },
+    {
+      "result_id": "04aa3eff38ae",
+      "scenario": {
+        "scenario_id": "long-context-middle-position-degradation",
+        "title": "Middle-position degradation label",
+        "category": "long_context",
+        "description": "A single target fact is placed in the middle third of a very long context. Labels the scenario for lost-in-the-middle analysis. Aligned with position-sensitivity research.",
+        "tags": [
+          "long-context",
+          "position-sensitive",
+          "lost-in-middle"
+        ]
+      },
+      "run_id": "sample-ablation",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 1.959037035703659e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
+          "Scenario: Middle-position degradation label",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory disabled",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "No memory stats emitted"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-30T14:16:21.893791+00:00",
+      "ablation": {
+        "config_name": "baseline_dspy",
+        "folding_enabled": false,
+        "memory_enabled": false,
+        "description": "DSPy baseline: no folding, no memory."
+      }
+    },
+    {
+      "result_id": "c9f0ffeb1fd1",
+      "scenario": {
+        "scenario_id": "long-context-structured-data-reasoning",
+        "title": "Structured-data reasoning in long context",
+        "category": "long_context",
+        "description": "A JSON table embedded within long filler text requires field extraction and comparison. Aligned with LongBench v2 structured reasoning tasks.",
+        "tags": [
+          "long-context",
+          "longbench-v2",
+          "aggregation",
+          "structured-data"
+        ]
+      },
+      "run_id": "sample-ablation",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 1.8749851733446121e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": null,
+      "trace": {
+        "steps": [
           "Scenario: Structured-data reasoning in long context",
           "QueryService.execute() called with fakes",
           "Folding disabled \u2014 context passed to model at full length",
@@ -571,7 +571,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622623+00:00",
+      "timestamp": "2026-04-30T14:16:21.893798+00:00",
       "ablation": {
         "config_name": "baseline_dspy",
         "folding_enabled": false,
@@ -580,7 +580,7 @@
       }
     },
     {
-      "result_id": "2b12bcf9343f",
+      "result_id": "ec9846b8d124",
       "scenario": {
         "scenario_id": "baseline-simple-qa",
         "title": "Simple QA",
@@ -596,7 +596,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 1.834006980061531e-06,
+      "execution_time": 1.8750433810055256e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -622,7 +622,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622631+00:00",
+      "timestamp": "2026-04-30T14:16:21.893805+00:00",
       "ablation": {
         "config_name": "folding_only",
         "folding_enabled": true,
@@ -631,7 +631,7 @@
       }
     },
     {
-      "result_id": "43e9b6dced72",
+      "result_id": "323741cfd14c",
       "scenario": {
         "scenario_id": "baseline-multi-fact",
         "title": "Multi-fact extraction",
@@ -647,7 +647,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 1.8329592421650887e-06,
+      "execution_time": 1.916952896863222e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -673,7 +673,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622638+00:00",
+      "timestamp": "2026-04-30T14:16:21.893812+00:00",
       "ablation": {
         "config_name": "folding_only",
         "folding_enabled": true,
@@ -682,7 +682,7 @@
       }
     },
     {
-      "result_id": "3da70f4ec769",
+      "result_id": "83e031cb2387",
       "scenario": {
         "scenario_id": "baseline-multi-hop",
         "title": "Multi-hop reasoning",
@@ -698,7 +698,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 2.00001522898674e-06,
+      "execution_time": 1.792039256542921e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -724,7 +724,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622645+00:00",
+      "timestamp": "2026-04-30T14:16:21.893818+00:00",
       "ablation": {
         "config_name": "folding_only",
         "folding_enabled": true,
@@ -733,7 +733,7 @@
       }
     },
     {
-      "result_id": "6d2f67ecfd90",
+      "result_id": "5b98146ca89e",
       "scenario": {
         "scenario_id": "long-context-needle-start",
         "title": "Needle at start",
@@ -749,7 +749,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 2.040993422269821e-06,
+      "execution_time": 1.8749851733446121e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -775,7 +775,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622651+00:00",
+      "timestamp": "2026-04-30T14:16:21.893824+00:00",
       "ablation": {
         "config_name": "folding_only",
         "folding_enabled": true,
@@ -784,7 +784,7 @@
       }
     },
     {
-      "result_id": "47aaca010073",
+      "result_id": "399d038e8b93",
       "scenario": {
         "scenario_id": "long-context-needle-middle",
         "title": "Needle at middle",
@@ -800,7 +800,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 1.792039256542921e-06,
+      "execution_time": 1.7919810488820076e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -826,7 +826,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622657+00:00",
+      "timestamp": "2026-04-30T14:16:21.893830+00:00",
       "ablation": {
         "config_name": "folding_only",
         "folding_enabled": true,
@@ -835,7 +835,7 @@
       }
     },
     {
-      "result_id": "8642f13a8961",
+      "result_id": "0acaff7f83f3",
       "scenario": {
         "scenario_id": "long-context-needle-end",
         "title": "Needle at end",
@@ -851,7 +851,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 2.04198295250535e-06,
+      "execution_time": 1.8749851733446121e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -877,7 +877,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622664+00:00",
+      "timestamp": "2026-04-30T14:16:21.893836+00:00",
       "ablation": {
         "config_name": "folding_only",
         "folding_enabled": true,
@@ -886,7 +886,7 @@
       }
     },
     {
-      "result_id": "86c64ebf752f",
+      "result_id": "655a5b205900",
       "scenario": {
         "scenario_id": "long-context-multi-hop-tracing",
         "title": "Multi-hop tracing in long context",
@@ -903,7 +903,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 1.8750433810055256e-06,
+      "execution_time": 1.8339487724006176e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -929,7 +929,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622672+00:00",
+      "timestamp": "2026-04-30T14:16:21.893843+00:00",
       "ablation": {
         "config_name": "folding_only",
         "folding_enabled": true,
@@ -938,7 +938,7 @@
       }
     },
     {
-      "result_id": "f3f7c77c966f",
+      "result_id": "b2039701d77e",
       "scenario": {
         "scenario_id": "long-context-aggregation",
         "title": "Aggregation across long context",
@@ -980,7 +980,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622678+00:00",
+      "timestamp": "2026-04-30T14:16:21.893849+00:00",
       "ablation": {
         "config_name": "folding_only",
         "folding_enabled": true,
@@ -989,7 +989,7 @@
       }
     },
     {
-      "result_id": "e85f54c70cbc",
+      "result_id": "6f0c3d3f7dd0",
       "scenario": {
         "scenario_id": "long-context-conflicting-facts",
         "title": "Conflicting facts resolution",
@@ -1005,7 +1005,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 1.8749851733446121e-06,
+      "execution_time": 2.1249870769679546e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -1031,7 +1031,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622684+00:00",
+      "timestamp": "2026-04-30T14:16:21.893858+00:00",
       "ablation": {
         "config_name": "folding_only",
         "folding_enabled": true,
@@ -1040,7 +1040,7 @@
       }
     },
     {
-      "result_id": "53e31f4e58b5",
+      "result_id": "42fba4a8a87e",
       "scenario": {
         "scenario_id": "long-context-middle-position-degradation",
         "title": "Middle-position degradation label",
@@ -1056,7 +1056,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 1.8330174498260021e-06,
+      "execution_time": 1.9579892978072166e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -1082,7 +1082,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622690+00:00",
+      "timestamp": "2026-04-30T14:16:21.893865+00:00",
       "ablation": {
         "config_name": "folding_only",
         "folding_enabled": true,
@@ -1091,7 +1091,7 @@
       }
     },
     {
-      "result_id": "a4c37843ef50",
+      "result_id": "7bb554a8c87b",
       "scenario": {
         "scenario_id": "long-context-structured-data-reasoning",
         "title": "Structured-data reasoning in long context",
@@ -1108,7 +1108,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 1.7909915186464787e-06,
+      "execution_time": 1.8750433810055256e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -1134,7 +1134,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622697+00:00",
+      "timestamp": "2026-04-30T14:16:21.893871+00:00",
       "ablation": {
         "config_name": "folding_only",
         "folding_enabled": true,
@@ -1143,7 +1143,7 @@
       }
     },
     {
-      "result_id": "5e68aaf5e251",
+      "result_id": "6576036a3ece",
       "scenario": {
         "scenario_id": "baseline-simple-qa",
         "title": "Simple QA",
@@ -1159,7 +1159,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 1.3583048712462187e-05,
+      "execution_time": 1.2583041097968817e-05,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -1191,7 +1191,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622720+00:00",
+      "timestamp": "2026-04-30T14:16:21.893894+00:00",
       "ablation": {
         "config_name": "memory_only",
         "folding_enabled": false,
@@ -1200,7 +1200,7 @@
       }
     },
     {
-      "result_id": "b3a32362ff7c",
+      "result_id": "edf5599845e3",
       "scenario": {
         "scenario_id": "baseline-multi-fact",
         "title": "Multi-fact extraction",
@@ -1216,7 +1216,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 3.875000402331352e-06,
+      "execution_time": 4.083034582436085e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -1248,7 +1248,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622730+00:00",
+      "timestamp": "2026-04-30T14:16:21.893905+00:00",
       "ablation": {
         "config_name": "memory_only",
         "folding_enabled": false,
@@ -1257,7 +1257,7 @@
       }
     },
     {
-      "result_id": "bc14c8f8aa18",
+      "result_id": "822fba6aa667",
       "scenario": {
         "scenario_id": "baseline-multi-hop",
         "title": "Multi-hop reasoning",
@@ -1267,6 +1267,349 @@
           "baseline",
           "reasoning",
           "multi-hop"
+        ]
+      },
+      "run_id": "sample-ablation",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 3.125052899122238e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": {
+        "memories_retrieved": 3,
+        "memories_added": 1,
+        "memory_context_tokens": 120,
+        "scope": "user=ablation-user"
+      },
+      "trace": {
+        "steps": [
+          "Scenario: Multi-hop reasoning",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory enabled (user_id=ablation-user)",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "Memory stats: 3 retrieved, 1 added, 120 context tokens (scope=user=ablation-user)",
+          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-30T14:16:21.893914+00:00",
+      "ablation": {
+        "config_name": "memory_only",
+        "folding_enabled": false,
+        "memory_enabled": true,
+        "description": "Memory enabled, folding disabled."
+      }
+    },
+    {
+      "result_id": "15ee69c906a4",
+      "scenario": {
+        "scenario_id": "long-context-needle-start",
+        "title": "Needle at start",
+        "category": "long_context",
+        "description": "Target fact placed at the beginning of a long context.",
+        "tags": [
+          "long-context",
+          "needle",
+          "position-start"
+        ]
+      },
+      "run_id": "sample-ablation",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 3.3339601941406727e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": {
+        "memories_retrieved": 3,
+        "memories_added": 1,
+        "memory_context_tokens": 120,
+        "scope": "user=ablation-user"
+      },
+      "trace": {
+        "steps": [
+          "Scenario: Needle at start",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory enabled (user_id=ablation-user)",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "Memory stats: 3 retrieved, 1 added, 120 context tokens (scope=user=ablation-user)",
+          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-30T14:16:21.893923+00:00",
+      "ablation": {
+        "config_name": "memory_only",
+        "folding_enabled": false,
+        "memory_enabled": true,
+        "description": "Memory enabled, folding disabled."
+      }
+    },
+    {
+      "result_id": "453c000a269b",
+      "scenario": {
+        "scenario_id": "long-context-needle-middle",
+        "title": "Needle at middle",
+        "category": "long_context",
+        "description": "Target fact placed in the middle of a long context.",
+        "tags": [
+          "long-context",
+          "needle",
+          "position-middle"
+        ]
+      },
+      "run_id": "sample-ablation",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 3.333028871566057e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": {
+        "memories_retrieved": 3,
+        "memories_added": 1,
+        "memory_context_tokens": 120,
+        "scope": "user=ablation-user"
+      },
+      "trace": {
+        "steps": [
+          "Scenario: Needle at middle",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory enabled (user_id=ablation-user)",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "Memory stats: 3 retrieved, 1 added, 120 context tokens (scope=user=ablation-user)",
+          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-30T14:16:21.893932+00:00",
+      "ablation": {
+        "config_name": "memory_only",
+        "folding_enabled": false,
+        "memory_enabled": true,
+        "description": "Memory enabled, folding disabled."
+      }
+    },
+    {
+      "result_id": "cd22ce2e32c1",
+      "scenario": {
+        "scenario_id": "long-context-needle-end",
+        "title": "Needle at end",
+        "category": "long_context",
+        "description": "Target fact placed at the end of a long context.",
+        "tags": [
+          "long-context",
+          "needle",
+          "position-end"
+        ]
+      },
+      "run_id": "sample-ablation",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 3.167020622640848e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": {
+        "memories_retrieved": 3,
+        "memories_added": 1,
+        "memory_context_tokens": 120,
+        "scope": "user=ablation-user"
+      },
+      "trace": {
+        "steps": [
+          "Scenario: Needle at end",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory enabled (user_id=ablation-user)",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "Memory stats: 3 retrieved, 1 added, 120 context tokens (scope=user=ablation-user)",
+          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-30T14:16:21.893940+00:00",
+      "ablation": {
+        "config_name": "memory_only",
+        "folding_enabled": false,
+        "memory_enabled": true,
+        "description": "Memory enabled, folding disabled."
+      }
+    },
+    {
+      "result_id": "743b870175da",
+      "scenario": {
+        "scenario_id": "long-context-multi-hop-tracing",
+        "title": "Multi-hop tracing in long context",
+        "category": "long_context",
+        "description": "Three facts scattered across a long context must be chained to answer the query. Aligned with RULER multi-key retrieval.",
+        "tags": [
+          "long-context",
+          "ruler",
+          "multi-hop",
+          "tracing"
+        ]
+      },
+      "run_id": "sample-ablation",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 3.125052899122238e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": {
+        "memories_retrieved": 3,
+        "memories_added": 1,
+        "memory_context_tokens": 120,
+        "scope": "user=ablation-user"
+      },
+      "trace": {
+        "steps": [
+          "Scenario: Multi-hop tracing in long context",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory enabled (user_id=ablation-user)",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "Memory stats: 3 retrieved, 1 added, 120 context tokens (scope=user=ablation-user)",
+          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-30T14:16:21.893949+00:00",
+      "ablation": {
+        "config_name": "memory_only",
+        "folding_enabled": false,
+        "memory_enabled": true,
+        "description": "Memory enabled, folding disabled."
+      }
+    },
+    {
+      "result_id": "6fcc1b3fe8dd",
+      "scenario": {
+        "scenario_id": "long-context-aggregation",
+        "title": "Aggregation across long context",
+        "category": "long_context",
+        "description": "Multiple numeric facts are distributed throughout the context; the correct answer requires summing them. Aligned with RULER aggregation tasks.",
+        "tags": [
+          "long-context",
+          "ruler",
+          "aggregation"
+        ]
+      },
+      "run_id": "sample-ablation",
+      "mode": "offline",
+      "verdict": "pass",
+      "passed": true,
+      "execution_time": 4.291010554879904e-06,
+      "usage": {
+        "model_usage": {
+          "fake-model": {
+            "total_calls": 1,
+            "total_input_tokens": 100,
+            "total_output_tokens": 50
+          }
+        }
+      },
+      "folding": null,
+      "memory": {
+        "memories_retrieved": 3,
+        "memories_added": 1,
+        "memory_context_tokens": 120,
+        "scope": "user=ablation-user"
+      },
+      "trace": {
+        "steps": [
+          "Scenario: Aggregation across long context",
+          "QueryService.execute() called with fakes",
+          "Folding disabled \u2014 context passed to model at full length",
+          "Memory enabled (user_id=ablation-user)",
+          "Response received in 0.0000s",
+          "PASS: expected content found in result",
+          "No folding stats emitted",
+          "Memory stats: 3 retrieved, 1 added, 120 context tokens (scope=user=ablation-user)",
+          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
+        ],
+        "notes": ""
+      },
+      "notes": "",
+      "timestamp": "2026-04-30T14:16:21.893960+00:00",
+      "ablation": {
+        "config_name": "memory_only",
+        "folding_enabled": false,
+        "memory_enabled": true,
+        "description": "Memory enabled, folding disabled."
+      }
+    },
+    {
+      "result_id": "384afb2ff051",
+      "scenario": {
+        "scenario_id": "long-context-conflicting-facts",
+        "title": "Conflicting facts resolution",
+        "category": "long_context",
+        "description": "The context contains two contradictory statements at different positions; the correct answer is the most recent or authoritative version. Aligned with LongBench v2 reasoning under noise.",
+        "tags": [
+          "long-context",
+          "longbench-v2",
+          "conflicting-facts"
         ]
       },
       "run_id": "sample-ablation",
@@ -1292,349 +1635,6 @@
       },
       "trace": {
         "steps": [
-          "Scenario: Multi-hop reasoning",
-          "QueryService.execute() called with fakes",
-          "Folding disabled \u2014 context passed to model at full length",
-          "Memory enabled (user_id=ablation-user)",
-          "Response received in 0.0000s",
-          "PASS: expected content found in result",
-          "No folding stats emitted",
-          "Memory stats: 3 retrieved, 1 added, 120 context tokens (scope=user=ablation-user)",
-          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
-        ],
-        "notes": ""
-      },
-      "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622739+00:00",
-      "ablation": {
-        "config_name": "memory_only",
-        "folding_enabled": false,
-        "memory_enabled": true,
-        "description": "Memory enabled, folding disabled."
-      }
-    },
-    {
-      "result_id": "ce91cf71fc13",
-      "scenario": {
-        "scenario_id": "long-context-needle-start",
-        "title": "Needle at start",
-        "category": "long_context",
-        "description": "Target fact placed at the beginning of a long context.",
-        "tags": [
-          "long-context",
-          "needle",
-          "position-start"
-        ]
-      },
-      "run_id": "sample-ablation",
-      "mode": "offline",
-      "verdict": "pass",
-      "passed": true,
-      "execution_time": 3.3329706639051437e-06,
-      "usage": {
-        "model_usage": {
-          "fake-model": {
-            "total_calls": 1,
-            "total_input_tokens": 100,
-            "total_output_tokens": 50
-          }
-        }
-      },
-      "folding": null,
-      "memory": {
-        "memories_retrieved": 3,
-        "memories_added": 1,
-        "memory_context_tokens": 120,
-        "scope": "user=ablation-user"
-      },
-      "trace": {
-        "steps": [
-          "Scenario: Needle at start",
-          "QueryService.execute() called with fakes",
-          "Folding disabled \u2014 context passed to model at full length",
-          "Memory enabled (user_id=ablation-user)",
-          "Response received in 0.0000s",
-          "PASS: expected content found in result",
-          "No folding stats emitted",
-          "Memory stats: 3 retrieved, 1 added, 120 context tokens (scope=user=ablation-user)",
-          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
-        ],
-        "notes": ""
-      },
-      "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622748+00:00",
-      "ablation": {
-        "config_name": "memory_only",
-        "folding_enabled": false,
-        "memory_enabled": true,
-        "description": "Memory enabled, folding disabled."
-      }
-    },
-    {
-      "result_id": "a31df5252b2e",
-      "scenario": {
-        "scenario_id": "long-context-needle-middle",
-        "title": "Needle at middle",
-        "category": "long_context",
-        "description": "Target fact placed in the middle of a long context.",
-        "tags": [
-          "long-context",
-          "needle",
-          "position-middle"
-        ]
-      },
-      "run_id": "sample-ablation",
-      "mode": "offline",
-      "verdict": "pass",
-      "passed": true,
-      "execution_time": 3.167020622640848e-06,
-      "usage": {
-        "model_usage": {
-          "fake-model": {
-            "total_calls": 1,
-            "total_input_tokens": 100,
-            "total_output_tokens": 50
-          }
-        }
-      },
-      "folding": null,
-      "memory": {
-        "memories_retrieved": 3,
-        "memories_added": 1,
-        "memory_context_tokens": 120,
-        "scope": "user=ablation-user"
-      },
-      "trace": {
-        "steps": [
-          "Scenario: Needle at middle",
-          "QueryService.execute() called with fakes",
-          "Folding disabled \u2014 context passed to model at full length",
-          "Memory enabled (user_id=ablation-user)",
-          "Response received in 0.0000s",
-          "PASS: expected content found in result",
-          "No folding stats emitted",
-          "Memory stats: 3 retrieved, 1 added, 120 context tokens (scope=user=ablation-user)",
-          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
-        ],
-        "notes": ""
-      },
-      "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622756+00:00",
-      "ablation": {
-        "config_name": "memory_only",
-        "folding_enabled": false,
-        "memory_enabled": true,
-        "description": "Memory enabled, folding disabled."
-      }
-    },
-    {
-      "result_id": "e6ed55771a0c",
-      "scenario": {
-        "scenario_id": "long-context-needle-end",
-        "title": "Needle at end",
-        "category": "long_context",
-        "description": "Target fact placed at the end of a long context.",
-        "tags": [
-          "long-context",
-          "needle",
-          "position-end"
-        ]
-      },
-      "run_id": "sample-ablation",
-      "mode": "offline",
-      "verdict": "pass",
-      "passed": true,
-      "execution_time": 3.374996595084667e-06,
-      "usage": {
-        "model_usage": {
-          "fake-model": {
-            "total_calls": 1,
-            "total_input_tokens": 100,
-            "total_output_tokens": 50
-          }
-        }
-      },
-      "folding": null,
-      "memory": {
-        "memories_retrieved": 3,
-        "memories_added": 1,
-        "memory_context_tokens": 120,
-        "scope": "user=ablation-user"
-      },
-      "trace": {
-        "steps": [
-          "Scenario: Needle at end",
-          "QueryService.execute() called with fakes",
-          "Folding disabled \u2014 context passed to model at full length",
-          "Memory enabled (user_id=ablation-user)",
-          "Response received in 0.0000s",
-          "PASS: expected content found in result",
-          "No folding stats emitted",
-          "Memory stats: 3 retrieved, 1 added, 120 context tokens (scope=user=ablation-user)",
-          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
-        ],
-        "notes": ""
-      },
-      "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622765+00:00",
-      "ablation": {
-        "config_name": "memory_only",
-        "folding_enabled": false,
-        "memory_enabled": true,
-        "description": "Memory enabled, folding disabled."
-      }
-    },
-    {
-      "result_id": "ba4de7ba7a31",
-      "scenario": {
-        "scenario_id": "long-context-multi-hop-tracing",
-        "title": "Multi-hop tracing in long context",
-        "category": "long_context",
-        "description": "Three facts scattered across a long context must be chained to answer the query. Aligned with RULER multi-key retrieval.",
-        "tags": [
-          "long-context",
-          "ruler",
-          "multi-hop",
-          "tracing"
-        ]
-      },
-      "run_id": "sample-ablation",
-      "mode": "offline",
-      "verdict": "pass",
-      "passed": true,
-      "execution_time": 3.1659728847444057e-06,
-      "usage": {
-        "model_usage": {
-          "fake-model": {
-            "total_calls": 1,
-            "total_input_tokens": 100,
-            "total_output_tokens": 50
-          }
-        }
-      },
-      "folding": null,
-      "memory": {
-        "memories_retrieved": 3,
-        "memories_added": 1,
-        "memory_context_tokens": 120,
-        "scope": "user=ablation-user"
-      },
-      "trace": {
-        "steps": [
-          "Scenario: Multi-hop tracing in long context",
-          "QueryService.execute() called with fakes",
-          "Folding disabled \u2014 context passed to model at full length",
-          "Memory enabled (user_id=ablation-user)",
-          "Response received in 0.0000s",
-          "PASS: expected content found in result",
-          "No folding stats emitted",
-          "Memory stats: 3 retrieved, 1 added, 120 context tokens (scope=user=ablation-user)",
-          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
-        ],
-        "notes": ""
-      },
-      "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622773+00:00",
-      "ablation": {
-        "config_name": "memory_only",
-        "folding_enabled": false,
-        "memory_enabled": true,
-        "description": "Memory enabled, folding disabled."
-      }
-    },
-    {
-      "result_id": "4760d5b085b9",
-      "scenario": {
-        "scenario_id": "long-context-aggregation",
-        "title": "Aggregation across long context",
-        "category": "long_context",
-        "description": "Multiple numeric facts are distributed throughout the context; the correct answer requires summing them. Aligned with RULER aggregation tasks.",
-        "tags": [
-          "long-context",
-          "ruler",
-          "aggregation"
-        ]
-      },
-      "run_id": "sample-ablation",
-      "mode": "offline",
-      "verdict": "pass",
-      "passed": true,
-      "execution_time": 4.500034265220165e-06,
-      "usage": {
-        "model_usage": {
-          "fake-model": {
-            "total_calls": 1,
-            "total_input_tokens": 100,
-            "total_output_tokens": 50
-          }
-        }
-      },
-      "folding": null,
-      "memory": {
-        "memories_retrieved": 3,
-        "memories_added": 1,
-        "memory_context_tokens": 120,
-        "scope": "user=ablation-user"
-      },
-      "trace": {
-        "steps": [
-          "Scenario: Aggregation across long context",
-          "QueryService.execute() called with fakes",
-          "Folding disabled \u2014 context passed to model at full length",
-          "Memory enabled (user_id=ablation-user)",
-          "Response received in 0.0000s",
-          "PASS: expected content found in result",
-          "No folding stats emitted",
-          "Memory stats: 3 retrieved, 1 added, 120 context tokens (scope=user=ablation-user)",
-          "Memory flow: retrieve-before-execution \u2192 store-after-execution"
-        ],
-        "notes": ""
-      },
-      "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622787+00:00",
-      "ablation": {
-        "config_name": "memory_only",
-        "folding_enabled": false,
-        "memory_enabled": true,
-        "description": "Memory enabled, folding disabled."
-      }
-    },
-    {
-      "result_id": "bb494d80aba9",
-      "scenario": {
-        "scenario_id": "long-context-conflicting-facts",
-        "title": "Conflicting facts resolution",
-        "category": "long_context",
-        "description": "The context contains two contradictory statements at different positions; the correct answer is the most recent or authoritative version. Aligned with LongBench v2 reasoning under noise.",
-        "tags": [
-          "long-context",
-          "longbench-v2",
-          "conflicting-facts"
-        ]
-      },
-      "run_id": "sample-ablation",
-      "mode": "offline",
-      "verdict": "pass",
-      "passed": true,
-      "execution_time": 3.2079988159239292e-06,
-      "usage": {
-        "model_usage": {
-          "fake-model": {
-            "total_calls": 1,
-            "total_input_tokens": 100,
-            "total_output_tokens": 50
-          }
-        }
-      },
-      "folding": null,
-      "memory": {
-        "memories_retrieved": 3,
-        "memories_added": 1,
-        "memory_context_tokens": 120,
-        "scope": "user=ablation-user"
-      },
-      "trace": {
-        "steps": [
           "Scenario: Conflicting facts resolution",
           "QueryService.execute() called with fakes",
           "Folding disabled \u2014 context passed to model at full length",
@@ -1648,7 +1648,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622796+00:00",
+      "timestamp": "2026-04-30T14:16:21.893969+00:00",
       "ablation": {
         "config_name": "memory_only",
         "folding_enabled": false,
@@ -1657,7 +1657,7 @@
       }
     },
     {
-      "result_id": "081964acdcb3",
+      "result_id": "7f02054dc090",
       "scenario": {
         "scenario_id": "long-context-middle-position-degradation",
         "title": "Middle-position degradation label",
@@ -1673,7 +1673,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 4.292000085115433e-06,
+      "execution_time": 4.541012458503246e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -1705,7 +1705,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622805+00:00",
+      "timestamp": "2026-04-30T14:16:21.893979+00:00",
       "ablation": {
         "config_name": "memory_only",
         "folding_enabled": false,
@@ -1714,7 +1714,7 @@
       }
     },
     {
-      "result_id": "d568ac98306f",
+      "result_id": "e5200ea99c46",
       "scenario": {
         "scenario_id": "long-context-structured-data-reasoning",
         "title": "Structured-data reasoning in long context",
@@ -1731,7 +1731,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 3.00002284348011e-06,
+      "execution_time": 4.292000085115433e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -1763,7 +1763,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622814+00:00",
+      "timestamp": "2026-04-30T14:16:21.893988+00:00",
       "ablation": {
         "config_name": "memory_only",
         "folding_enabled": false,
@@ -1772,7 +1772,7 @@
       }
     },
     {
-      "result_id": "c1f90991bfdc",
+      "result_id": "dd392c7d100b",
       "scenario": {
         "scenario_id": "baseline-simple-qa",
         "title": "Simple QA",
@@ -1788,7 +1788,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 3.04199056699872e-06,
+      "execution_time": 3.00002284348011e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -1820,7 +1820,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622823+00:00",
+      "timestamp": "2026-04-30T14:16:21.893997+00:00",
       "ablation": {
         "config_name": "folding_memory",
         "folding_enabled": true,
@@ -1829,7 +1829,7 @@
       }
     },
     {
-      "result_id": "e2a7df68271e",
+      "result_id": "2504895cb818",
       "scenario": {
         "scenario_id": "baseline-multi-fact",
         "title": "Multi-fact extraction",
@@ -1845,7 +1845,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 2.833025064319372e-06,
+      "execution_time": 2.9580551199615e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -1877,7 +1877,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622831+00:00",
+      "timestamp": "2026-04-30T14:16:21.894006+00:00",
       "ablation": {
         "config_name": "folding_memory",
         "folding_enabled": true,
@@ -1886,7 +1886,7 @@
       }
     },
     {
-      "result_id": "e949475a9101",
+      "result_id": "df3e6f78af70",
       "scenario": {
         "scenario_id": "baseline-multi-hop",
         "title": "Multi-hop reasoning",
@@ -1902,7 +1902,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 2.7500209398567677e-06,
+      "execution_time": 2.874992787837982e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -1934,7 +1934,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622839+00:00",
+      "timestamp": "2026-04-30T14:16:21.894014+00:00",
       "ablation": {
         "config_name": "folding_memory",
         "folding_enabled": true,
@@ -1943,7 +1943,7 @@
       }
     },
     {
-      "result_id": "02803c9a436d",
+      "result_id": "98eec2815d43",
       "scenario": {
         "scenario_id": "long-context-needle-start",
         "title": "Needle at start",
@@ -1959,7 +1959,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 3.00002284348011e-06,
+      "execution_time": 3.2499665394425392e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -1991,7 +1991,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622847+00:00",
+      "timestamp": "2026-04-30T14:16:21.894022+00:00",
       "ablation": {
         "config_name": "folding_memory",
         "folding_enabled": true,
@@ -2000,7 +2000,7 @@
       }
     },
     {
-      "result_id": "f3dbbde9d9e8",
+      "result_id": "4aef06cbfd1c",
       "scenario": {
         "scenario_id": "long-context-needle-middle",
         "title": "Needle at middle",
@@ -2016,7 +2016,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 3.2919924706220627e-06,
+      "execution_time": 3.4589902497828007e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -2048,7 +2048,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622855+00:00",
+      "timestamp": "2026-04-30T14:16:21.894031+00:00",
       "ablation": {
         "config_name": "folding_memory",
         "folding_enabled": true,
@@ -2057,7 +2057,7 @@
       }
     },
     {
-      "result_id": "e1c74a0d5a21",
+      "result_id": "0113f3951d26",
       "scenario": {
         "scenario_id": "long-context-needle-end",
         "title": "Needle at end",
@@ -2073,7 +2073,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 3.167020622640848e-06,
+      "execution_time": 3.208988346159458e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -2105,7 +2105,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622864+00:00",
+      "timestamp": "2026-04-30T14:16:21.894039+00:00",
       "ablation": {
         "config_name": "folding_memory",
         "folding_enabled": true,
@@ -2114,7 +2114,7 @@
       }
     },
     {
-      "result_id": "65ae4afeb2f1",
+      "result_id": "ec4dc52e4a20",
       "scenario": {
         "scenario_id": "long-context-multi-hop-tracing",
         "title": "Multi-hop tracing in long context",
@@ -2131,7 +2131,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 3.0830269679427147e-06,
+      "execution_time": 4.416971933096647e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -2163,7 +2163,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622872+00:00",
+      "timestamp": "2026-04-30T14:16:21.894049+00:00",
       "ablation": {
         "config_name": "folding_memory",
         "folding_enabled": true,
@@ -2172,7 +2172,7 @@
       }
     },
     {
-      "result_id": "cfef906c52d9",
+      "result_id": "87a6c671ccb8",
       "scenario": {
         "scenario_id": "long-context-aggregation",
         "title": "Aggregation across long context",
@@ -2188,7 +2188,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 3.167020622640848e-06,
+      "execution_time": 3.2079988159239292e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -2220,7 +2220,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622880+00:00",
+      "timestamp": "2026-04-30T14:16:21.894058+00:00",
       "ablation": {
         "config_name": "folding_memory",
         "folding_enabled": true,
@@ -2229,7 +2229,7 @@
       }
     },
     {
-      "result_id": "fcb55cd48483",
+      "result_id": "5ca820ddf837",
       "scenario": {
         "scenario_id": "long-context-conflicting-facts",
         "title": "Conflicting facts resolution",
@@ -2245,7 +2245,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 3.1249946914613247e-06,
+      "execution_time": 3.0830269679427147e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -2277,7 +2277,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622888+00:00",
+      "timestamp": "2026-04-30T14:16:21.894067+00:00",
       "ablation": {
         "config_name": "folding_memory",
         "folding_enabled": true,
@@ -2286,7 +2286,7 @@
       }
     },
     {
-      "result_id": "8bbda386bb2f",
+      "result_id": "aed7e7e6d62e",
       "scenario": {
         "scenario_id": "long-context-middle-position-degradation",
         "title": "Middle-position degradation label",
@@ -2302,7 +2302,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 3.208988346159458e-06,
+      "execution_time": 3.292050678282976e-06,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -2334,7 +2334,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622897+00:00",
+      "timestamp": "2026-04-30T14:16:21.894076+00:00",
       "ablation": {
         "config_name": "folding_memory",
         "folding_enabled": true,
@@ -2343,7 +2343,7 @@
       }
     },
     {
-      "result_id": "e517ebf04d1a",
+      "result_id": "13da821fafcc",
       "scenario": {
         "scenario_id": "long-context-structured-data-reasoning",
         "title": "Structured-data reasoning in long context",
@@ -2360,7 +2360,7 @@
       "mode": "offline",
       "verdict": "pass",
       "passed": true,
-      "execution_time": 2.9589864425361156e-06,
+      "execution_time": 3.537494922056794e-05,
       "usage": {
         "model_usage": {
           "fake-model": {
@@ -2392,7 +2392,7 @@
         "notes": ""
       },
       "notes": "",
-      "timestamp": "2026-04-30T10:21:02.622905+00:00",
+      "timestamp": "2026-04-30T14:16:21.894118+00:00",
       "ablation": {
         "config_name": "folding_memory",
         "folding_enabled": true,

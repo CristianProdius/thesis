@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trace Viewer</title>
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --card-bg: #fff;
+    --border: #dee2e6;
+    --primary: #0d6efd;
+    --success: #198754;
+    --warning: #fd7e14;
+    --danger: #dc3545;
+    --text: #212529;
+    --muted: #6c757d;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.5; padding: 1rem; }
+  h1 { font-size: 1.4rem; margin-bottom: 0.5rem; }
+  h2 { font-size: 1.1rem; margin-bottom: 0.4rem; color: var(--muted); }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--border); }
+  .header-info { font-size: 0.85rem; color: var(--muted); }
+  .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; margin-bottom: 1rem; }
+  .file-drop { border: 2px dashed var(--border); border-radius: 8px; padding: 2rem; text-align: center; cursor: pointer; margin-bottom: 1rem; transition: border-color 0.2s; }
+  .file-drop:hover, .file-drop.dragover { border-color: var(--primary); background: #e7f0ff; }
+  .file-drop input { display: none; }
+
+  /* Trace list */
+  .trace-list { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 1rem; max-height: 300px; overflow-y: auto; }
+  .trace-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; font-size: 0.85rem; transition: background 0.15s; }
+  .trace-item:hover { background: #e9ecef; }
+  .trace-item.active { background: #cfe2ff; border-color: var(--primary); }
+  .trace-item .verdict { font-weight: 600; min-width: 36px; }
+  .verdict-pass { color: var(--success); }
+  .verdict-fail { color: var(--danger); }
+  .verdict-error { color: var(--warning); }
+  .trace-item .title { flex: 1; }
+  .trace-item .category { color: var(--muted); font-size: 0.8rem; }
+  .trace-item .duration { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+
+  /* Span waterfall */
+  .waterfall { position: relative; }
+  .span-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid #f1f3f5; font-size: 0.82rem; }
+  .span-row:hover { background: #f8f9fa; }
+  .span-label { min-width: 220px; max-width: 220px; font-family: var(--mono); font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .span-bar-container { flex: 1; height: 20px; position: relative; background: #f1f3f5; border-radius: 3px; overflow: hidden; }
+  .span-bar { position: absolute; height: 100%; border-radius: 3px; min-width: 2px; }
+  .span-kind-scenario_root { background: #6c757d; }
+  .span-kind-retrieval { background: #0d6efd; }
+  .span-kind-folding { background: #6610f2; }
+  .span-kind-executor { background: #198754; }
+  .span-kind-tool_call { background: #fd7e14; }
+  .span-kind-memory_read { background: #0dcaf0; }
+  .span-kind-memory_write { background: #d63384; }
+  .span-kind-cost_estimate { background: #ffc107; }
+  .span-kind-failure_classification { background: #dc3545; }
+  .span-duration { min-width: 80px; text-align: right; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+
+  /* Span detail */
+  .span-attrs { margin-top: 0.5rem; font-size: 0.82rem; }
+  .span-attrs table { width: 100%; border-collapse: collapse; }
+  .span-attrs td { padding: 0.2rem 0.5rem; border-bottom: 1px solid #f1f3f5; }
+  .span-attrs td:first-child { font-weight: 500; width: 200px; font-family: var(--mono); font-size: 0.8rem; }
+  .span-attrs td:last-child { font-family: var(--mono); font-size: 0.8rem; word-break: break-all; }
+
+  /* Summary stats */
+  .stats { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .stat { background: var(--card-bg); border: 1px solid var(--border); border-radius: 4px; padding: 0.5rem 0.8rem; font-size: 0.85rem; }
+  .stat .label { color: var(--muted); font-size: 0.75rem; }
+  .stat .value { font-weight: 600; font-size: 1.1rem; }
+
+  .legend { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 1rem; font-size: 0.8rem; }
+  .legend-item { display: flex; align-items: center; gap: 0.3rem; }
+  .legend-swatch { width: 14px; height: 14px; border-radius: 3px; }
+
+  #detail-panel { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Trace Viewer</h1>
+    <div class="header-info" id="run-info">Load a traces.json file to begin</div>
+  </div>
+  <div class="header-info" id="trace-count"></div>
+</div>
+
+<div id="file-section">
+  <div class="file-drop" id="drop-zone" onclick="document.getElementById('file-input').click()">
+    <p>Drop a <strong>traces.json</strong> file here or click to browse</p>
+    <input type="file" id="file-input" accept=".json" />
+  </div>
+</div>
+
+<div id="app" style="display:none;">
+  <div class="stats" id="summary-stats"></div>
+
+  <div class="card">
+    <h2>Traces</h2>
+    <div class="trace-list" id="trace-list"></div>
+  </div>
+
+  <div class="card" id="waterfall-card" style="display:none;">
+    <h2>Span Waterfall</h2>
+    <div class="legend" id="legend"></div>
+    <div class="waterfall" id="waterfall"></div>
+  </div>
+
+  <div class="card" id="detail-panel">
+    <h2>Span Details</h2>
+    <div class="span-attrs" id="span-detail"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  var data = null;
+  var selectedTraceIdx = -1;
+
+  var SPAN_COLORS = {
+    scenario_root: "#6c757d",
+    retrieval: "#0d6efd",
+    folding: "#6610f2",
+    executor: "#198754",
+    tool_call: "#fd7e14",
+    memory_read: "#0dcaf0",
+    memory_write: "#d63384",
+    cost_estimate: "#ffc107",
+    failure_classification: "#dc3545"
+  };
+
+  // File loading
+  var dropZone = document.getElementById("drop-zone");
+  var fileInput = document.getElementById("file-input");
+
+  dropZone.addEventListener("dragover", function(e) {
+    e.preventDefault();
+    dropZone.classList.add("dragover");
+  });
+  dropZone.addEventListener("dragleave", function() {
+    dropZone.classList.remove("dragover");
+  });
+  dropZone.addEventListener("drop", function(e) {
+    e.preventDefault();
+    dropZone.classList.remove("dragover");
+    if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener("change", function() {
+    if (fileInput.files.length) loadFile(fileInput.files[0]);
+  });
+
+  function loadFile(file) {
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        data = JSON.parse(e.target.result);
+        renderApp();
+      } catch (err) {
+        alert("Invalid JSON: " + err.message);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function renderApp() {
+    document.getElementById("file-section").style.display = "none";
+    document.getElementById("app").style.display = "block";
+
+    var runId = data.run_id || "unknown";
+    var totalTraces = data.total_traces || (data.traces ? data.traces.length : 0);
+    document.getElementById("run-info").textContent = "Run: " + runId;
+    document.getElementById("trace-count").textContent = "Traces: " + totalTraces;
+
+    // Summary stats
+    var traces = data.traces || [];
+    var passCount = 0, failCount = 0, errorCount = 0;
+    var totalMs = 0;
+    traces.forEach(function(t) {
+      if (t.verdict === "pass") passCount++;
+      else if (t.verdict === "fail") failCount++;
+      else errorCount++;
+      totalMs += t.total_duration_ms || 0;
+    });
+
+    var statsHtml =
+      '<div class="stat"><div class="label">Total</div><div class="value">' + traces.length + '</div></div>' +
+      '<div class="stat"><div class="label">Pass</div><div class="value verdict-pass">' + passCount + '</div></div>' +
+      '<div class="stat"><div class="label">Fail</div><div class="value verdict-fail">' + failCount + '</div></div>' +
+      '<div class="stat"><div class="label">Errors</div><div class="value verdict-error">' + errorCount + '</div></div>' +
+      '<div class="stat"><div class="label">Total Time</div><div class="value">' + totalMs.toFixed(2) + 'ms</div></div>';
+    document.getElementById("summary-stats").innerHTML = statsHtml;
+
+    // Trace list
+    var listEl = document.getElementById("trace-list");
+    listEl.innerHTML = "";
+    traces.forEach(function(t, i) {
+      var div = document.createElement("div");
+      div.className = "trace-item";
+      div.setAttribute("data-idx", i);
+      div.innerHTML =
+        '<span class="verdict verdict-' + t.verdict + '">' + t.verdict.toUpperCase() + '</span>' +
+        '<span class="title">' + escapeHtml(t.scenario_title) + '</span>' +
+        '<span class="category">' + escapeHtml(t.category) + '</span>' +
+        '<span class="duration">' + (t.total_duration_ms || 0).toFixed(2) + 'ms</span>';
+      div.onclick = function() { selectTrace(i); };
+      listEl.appendChild(div);
+    });
+
+    // Legend
+    var legendEl = document.getElementById("legend");
+    legendEl.innerHTML = "";
+    Object.keys(SPAN_COLORS).forEach(function(kind) {
+      var item = document.createElement("span");
+      item.className = "legend-item";
+      item.innerHTML =
+        '<span class="legend-swatch" style="background:' + SPAN_COLORS[kind] + '"></span>' +
+        kind.replace(/_/g, " ");
+      legendEl.appendChild(item);
+    });
+  }
+
+  function selectTrace(idx) {
+    selectedTraceIdx = idx;
+    var items = document.querySelectorAll(".trace-item");
+    items.forEach(function(el) {
+      el.classList.toggle("active", parseInt(el.getAttribute("data-idx")) === idx);
+    });
+
+    var trace = data.traces[idx];
+    renderWaterfall(trace);
+    document.getElementById("waterfall-card").style.display = "block";
+    document.getElementById("detail-panel").style.display = "none";
+  }
+
+  function renderWaterfall(trace) {
+    var container = document.getElementById("waterfall");
+    container.innerHTML = "";
+
+    var spans = trace.spans || [];
+    if (!spans.length) {
+      container.textContent = "No spans recorded.";
+      return;
+    }
+
+    // Find min/max times for scaling
+    var minTime = Infinity, maxTime = -Infinity;
+    spans.forEach(function(s) {
+      if (s.start_time < minTime) minTime = s.start_time;
+      if (s.end_time > maxTime) maxTime = s.end_time;
+    });
+    var totalRange = maxTime - minTime;
+    if (totalRange <= 0) totalRange = 1;
+
+    spans.forEach(function(s, i) {
+      var row = document.createElement("div");
+      row.className = "span-row";
+
+      var indent = s.parent_span_id ? "  " : "";
+      var label = document.createElement("div");
+      label.className = "span-label";
+      label.textContent = indent + s.name;
+      label.title = s.name;
+
+      var barContainer = document.createElement("div");
+      barContainer.className = "span-bar-container";
+
+      var bar = document.createElement("div");
+      bar.className = "span-bar span-kind-" + s.kind;
+      var leftPct = ((s.start_time - minTime) / totalRange) * 100;
+      var widthPct = ((s.end_time - s.start_time) / totalRange) * 100;
+      bar.style.left = leftPct + "%";
+      bar.style.width = Math.max(widthPct, 0.5) + "%";
+      barContainer.appendChild(bar);
+
+      var dur = document.createElement("div");
+      dur.className = "span-duration";
+      dur.textContent = s.duration_ms.toFixed(2) + "ms";
+
+      row.appendChild(label);
+      row.appendChild(barContainer);
+      row.appendChild(dur);
+
+      row.onclick = function() { showSpanDetail(s); };
+      row.style.cursor = "pointer";
+
+      container.appendChild(row);
+    });
+  }
+
+  function showSpanDetail(span) {
+    var panel = document.getElementById("detail-panel");
+    panel.style.display = "block";
+
+    var html = '<table>';
+    html += '<tr><td>Span ID</td><td>' + escapeHtml(span.span_id) + '</td></tr>';
+    html += '<tr><td>Name</td><td>' + escapeHtml(span.name) + '</td></tr>';
+    html += '<tr><td>Kind</td><td>' + escapeHtml(span.kind) + '</td></tr>';
+    html += '<tr><td>Status</td><td>' + escapeHtml(span.status) + '</td></tr>';
+    html += '<tr><td>Duration</td><td>' + span.duration_ms.toFixed(4) + ' ms</td></tr>';
+    html += '<tr><td>Start</td><td>' + span.start_time.toFixed(6) + '</td></tr>';
+    html += '<tr><td>End</td><td>' + span.end_time.toFixed(6) + '</td></tr>';
+
+    if (span.parent_span_id) {
+      html += '<tr><td>Parent</td><td>' + escapeHtml(span.parent_span_id) + '</td></tr>';
+    }
+
+    var attrs = span.attributes || {};
+    var keys = Object.keys(attrs);
+    if (keys.length) {
+      html += '<tr><td colspan="2" style="font-weight:600;padding-top:0.5rem;">Attributes</td></tr>';
+      keys.forEach(function(k) {
+        var v = attrs[k];
+        if (typeof v === "object") v = JSON.stringify(v);
+        html += '<tr><td>' + escapeHtml(k) + '</td><td>' + escapeHtml(String(v)) + '</td></tr>';
+      });
+    }
+    html += '</table>';
+
+    document.getElementById("span-detail").innerHTML = html;
+  }
+
+  function escapeHtml(s) {
+    var div = document.createElement("div");
+    div.textContent = s;
+    return div.innerHTML;
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "report_generated_at": "2026-04-30T14:16:25.861311+00:00",
+  "generator": "scripts/generate_research_report.py",
+  "source_artifacts": {
+    "full_offline": "/Users/cristian/Development/Thesis/implementation/artifacts/evaluation/sample-research-evidence/full-offline/results.json",
+    "ablation": "/Users/cristian/Development/Thesis/implementation/artifacts/evaluation/sample-research-evidence/ablation/results.json",
+    "review_packet": "/Users/cristian/Development/Thesis/implementation/artifacts/evaluation/sample-research-evidence/review-packet.json",
+    "traces": "/Users/cristian/Development/Thesis/implementation/artifacts/evaluation/sample-research-evidence/full-offline/traces.json"
+  },
+  "evaluation_metadata": {
+    "run_id": "sample-full-offline",
+    "mode": "offline",
+    "timestamp": "2026-04-30T14:16:21.846462+00:00",
+    "git_sha": "391dcc1",
+    "git_dirty": true,
+    "python_version": "3.12.13 (main, Mar  3 2026, 15:35:03) [Clang 21.1.4 ]",
+    "platform": "macOS-26.4.1-arm64-arm-64bit"
+  },
+  "report_environment": {
+    "python_version": "3.12.13",
+    "platform": "macOS-26.4.1-arm64-arm-64bit"
+  },
+  "content_hash": "586916b058364961",
+  "git_sha": "391dcc1"
+}

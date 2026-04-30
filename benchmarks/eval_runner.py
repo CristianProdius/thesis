@@ -39,7 +39,11 @@ from benchmarks.scenarios_long_context_advanced import (
 from benchmarks.scenarios_memory import build_memory_inputs
 from benchmarks.scenarios_memory_quality import build_memory_quality_inputs
 from benchmarks.scenarios_swe_tasks import build_swe_task_inputs
+from benchmarks.scenarios_terminal_bench_lite import build_terminal_bench_inputs
+from benchmarks.scenarios_browsecomp_lite import build_browsecomp_inputs
+from benchmarks.scenarios_osworld_lite import build_osworld_inputs
 from benchmarks.scenarios_tool_agent import build_tool_agent_inputs
+from benchmarks.scenarios_tool_safety import build_tool_safety_inputs
 from benchmarks.scenarios_robustness import (
     RobustnessCase,
     build_malformed_payload_case,
@@ -85,6 +89,10 @@ def collect_inputs(
             ScenarioCategory.COMBINED,
             ScenarioCategory.TOOL_AGENT,
             ScenarioCategory.SWE_TASK,
+            ScenarioCategory.TERMINAL_BENCH,
+            ScenarioCategory.BROWSECOMP,
+            ScenarioCategory.OSWORLD,
+            ScenarioCategory.TOOL_SAFETY,
         }
     else:
         all_categories = categories
@@ -135,6 +143,30 @@ def collect_inputs(
 
     if ScenarioCategory.SWE_TASK in all_categories:
         for inp in build_swe_task_inputs(run_id):
+            if inp.scenario.scenario_id not in seen_ids:
+                inputs.append(inp)
+                seen_ids.add(inp.scenario.scenario_id)
+
+    if ScenarioCategory.TERMINAL_BENCH in all_categories:
+        for inp in build_terminal_bench_inputs(run_id):
+            if inp.scenario.scenario_id not in seen_ids:
+                inputs.append(inp)
+                seen_ids.add(inp.scenario.scenario_id)
+
+    if ScenarioCategory.BROWSECOMP in all_categories:
+        for inp in build_browsecomp_inputs(run_id):
+            if inp.scenario.scenario_id not in seen_ids:
+                inputs.append(inp)
+                seen_ids.add(inp.scenario.scenario_id)
+
+    if ScenarioCategory.OSWORLD in all_categories:
+        for inp in build_osworld_inputs(run_id):
+            if inp.scenario.scenario_id not in seen_ids:
+                inputs.append(inp)
+                seen_ids.add(inp.scenario.scenario_id)
+
+    if ScenarioCategory.TOOL_SAFETY in all_categories:
+        for inp in build_tool_safety_inputs(run_id):
             if inp.scenario.scenario_id not in seen_ids:
                 inputs.append(inp)
                 seen_ids.add(inp.scenario.scenario_id)
@@ -414,6 +446,25 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Model name for live mode (e.g. gpt-4o, claude-sonnet-4-20250514).",
     )
+    parser.add_argument(
+        "--tables",
+        action="store_true",
+        default=False,
+        help="Generate CSV, Markdown, and LaTeX tables alongside standard artifacts.",
+    )
+    parser.add_argument(
+        "--tables-from",
+        type=str,
+        default=None,
+        metavar="RESULTS_JSON",
+        help="Generate tables from an existing results.json file instead of running evaluation.",
+    )
+    parser.add_argument(
+        "--traces",
+        action="store_true",
+        default=False,
+        help="Generate structured trace artifacts (traces.json, traces.jsonl) alongside standard artifacts.",
+    )
     return parser
 
 
@@ -421,6 +472,22 @@ def main(argv: list[str] | None = None) -> int:
     """CLI entry point."""
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    # Tables-from mode: generate tables from an existing results.json
+    if args.tables_from:
+        from benchmarks.report_tables import export_all_tables, load_results
+
+        data = load_results(args.tables_from)
+        results_list = data.get("results", [])
+        tables_dir = Path(args.output_dir) if args.output_dir else (
+            Path(args.tables_from).parent / "tables"
+        )
+        written = export_all_tables(results_list, tables_dir)
+        print(f"Tables generated from: {args.tables_from}")
+        print(f"Output directory: {tables_dir}")
+        for name, path in sorted(written.items()):
+            print(f"  {name}: {path}")
+        return 0
 
     # Live mode safety gates
     if args.mode == "live":
@@ -475,6 +542,25 @@ def main(argv: list[str] | None = None) -> int:
 
     # Write artifacts
     paths = write_artifacts(output_dir, summary)
+
+    # Generate tables if requested
+    if args.tables:
+        from benchmarks.report_tables import export_all_tables
+
+        results_dicts = [r.to_dict() for r in summary.results]
+        tables_dir = output_dir / "tables"
+        table_paths = export_all_tables(results_dicts, tables_dir)
+        for name, path in table_paths.items():
+            paths[f"tables/{name}"] = path
+
+    # Generate structured traces if requested
+    if args.traces:
+        from benchmarks.tracing import build_traces_from_results, export_traces
+
+        collection = build_traces_from_results(summary.results, run_id)
+        trace_paths = export_traces(collection, output_dir)
+        for name, path in trace_paths.items():
+            paths[name] = path
 
     # Print summary to stdout
     print(f"Run ID: {run_id}")

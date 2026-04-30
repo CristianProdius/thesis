@@ -1,0 +1,382 @@
+{
+  "overall_pass_rate": {
+    "n": 70,
+    "proportion": 0.8429,
+    "ci_lower": 0.7401,
+    "ci_upper": 0.9099,
+    "confidence": 0.95
+  },
+  "by_category": [
+    {
+      "category": "baseline",
+      "n": 3,
+      "pass_rate": 1.0,
+      "pass_rate_ci_lower": 0.4384,
+      "pass_rate_ci_upper": 1.0,
+      "execution_time": {
+        "metric": "execution_time",
+        "count": 3,
+        "mean": 3.1e-05,
+        "median": 2.2e-05,
+        "stdev": 3.2e-05,
+        "min": 5e-06,
+        "max": 6.6e-05,
+        "p25": 1.3e-05,
+        "p75": 4.4e-05
+      },
+      "total_tokens": {
+        "metric": "total_tokens",
+        "count": 3,
+        "mean": 150.0,
+        "median": 150.0,
+        "stdev": 0.0,
+        "min": 150.0,
+        "max": 150.0,
+        "p25": 150.0,
+        "p75": 150.0
+      }
+    },
+    {
+      "category": "browsecomp",
+      "n": 6,
+      "pass_rate": 1.0,
+      "pass_rate_ci_lower": 0.6096,
+      "pass_rate_ci_upper": 1.0,
+      "execution_time": {
+        "metric": "execution_time",
+        "count": 6,
+        "mean": 2e-06,
+        "median": 2e-06,
+        "stdev": 0.0,
+        "min": 2e-06,
+        "max": 2e-06,
+        "p25": 2e-06,
+        "p75": 2e-06
+      },
+      "total_tokens": {
+        "metric": "total_tokens",
+        "count": 6,
+        "mean": 150.0,
+        "median": 150.0,
+        "stdev": 0.0,
+        "min": 150.0,
+        "max": 150.0,
+        "p25": 150.0,
+        "p75": 150.0
+      }
+    },
+    {
+      "category": "combined",
+      "n": 2,
+      "pass_rate": 1.0,
+      "pass_rate_ci_lower": 0.3423,
+      "pass_rate_ci_upper": 1.0,
+      "execution_time": {
+        "metric": "execution_time",
+        "count": 2,
+        "mean": 5e-06,
+        "median": 5e-06,
+        "stdev": 2e-06,
+        "min": 4e-06,
+        "max": 6e-06,
+        "p25": 4e-06,
+        "p75": 5e-06
+      },
+      "total_tokens": {
+        "metric": "total_tokens",
+        "count": 2,
+        "mean": 150.0,
+        "median": 150.0,
+        "stdev": 0.0,
+        "min": 150.0,
+        "max": 150.0,
+        "p25": 150.0,
+        "p75": 150.0
+      }
+    },
+    {
+      "category": "folding",
+      "n": 4,
+      "pass_rate": 1.0,
+      "pass_rate_ci_lower": 0.51,
+      "pass_rate_ci_upper": 1.0,
+      "execution_time": {
+        "metric": "execution_time",
+        "count": 4,
+        "mean": 2e-06,
+        "median": 2e-06,
+        "stdev": 0.0,
+        "min": 2e-06,
+        "max": 2e-06,
+        "p25": 2e-06,
+        "p75": 2e-06
+      },
+      "total_tokens": {
+        "metric": "total_tokens",
+        "count": 4,
+        "mean": 150.0,
+        "median": 150.0,
+        "stdev": 0.0,
+        "min": 150.0,
+        "max": 150.0,
+        "p25": 150.0,
+        "p75": 150.0
+      }
+    },
+    {
+      "category": "long_context",
+      "n": 8,
+      "pass_rate": 1.0,
+      "pass_rate_ci_lower": 0.6755,
+      "pass_rate_ci_upper": 1.0,
+      "execution_time": {
+        "metric": "execution_time",
+        "count": 8,
+        "mean": 2e-06,
+        "median": 2e-06,
+        "stdev": 1e-06,
+        "min": 2e-06,
+        "max": 3e-06,
+        "p25": 2e-06,
+        "p75": 2e-06
+      },
+      "total_tokens": {
+        "metric": "total_tokens",
+        "count": 8,
+        "mean": 150.0,
+        "median": 150.0,
+        "stdev": 0.0,
+        "min": 150.0,
+        "max": 150.0,
+        "p25": 150.0,
+        "p75": 150.0
+      }
+    },
+    {
+      "category": "memory",
+      "n": 10,
+      "pass_rate": 1.0,
+      "pass_rate_ci_lower": 0.7224,
+      "pass_rate_ci_upper": 1.0,
+      "execution_time": {
+        "metric": "execution_time",
+        "count": 10,
+        "mean": 4e-06,
+        "median": 3e-06,
+        "stdev": 3e-06,
+        "min": 2e-06,
+        "max": 1.3e-05,
+        "p25": 3e-06,
+        "p75": 4e-06
+      },
+      "total_tokens": {
+        "metric": "total_tokens",
+        "count": 10,
+        "mean": 150.0,
+        "median": 150.0,
+        "stdev": 0.0,
+        "min": 150.0,
+        "max": 150.0,
+        "p25": 150.0,
+        "p75": 150.0
+      }
+    },
+    {
+      "category": "osworld",
+      "n": 6,
+      "pass_rate": 0.0,
+      "pass_rate_ci_lower": 0.0,
+      "pass_rate_ci_upper": 0.3904,
+      "execution_time": {
+        "metric": "execution_time",
+        "count": 6,
+        "mean": 2e-06,
+        "median": 2e-06,
+        "stdev": 1e-06,
+        "min": 2e-06,
+        "max": 3e-06,
+        "p25": 2e-06,
+        "p75": 2e-06
+      },
+      "total_tokens": {
+        "metric": "total_tokens",
+        "count": 6,
+        "mean": 150.0,
+        "median": 150.0,
+        "stdev": 0.0,
+        "min": 150.0,
+        "max": 150.0,
+        "p25": 150.0,
+        "p75": 150.0
+      }
+    },
+    {
+      "category": "robustness",
+      "n": 7,
+      "pass_rate": 0.2857,
+      "pass_rate_ci_lower": 0.0822,
+      "pass_rate_ci_upper": 0.6411,
+      "execution_time": {
+        "metric": "execution_time",
+        "count": 7,
+        "mean": 2e-06,
+        "median": 1e-06,
+        "stdev": 2e-06,
+        "min": 1e-06,
+        "max": 5e-06,
+        "p25": 1e-06,
+        "p75": 2e-06
+      },
+      "total_tokens": {
+        "metric": "total_tokens",
+        "count": 7,
+        "mean": 42.857143,
+        "median": 0.0,
+        "stdev": 73.192505,
+        "min": 0.0,
+        "max": 150.0,
+        "p25": 0.0,
+        "p75": 75.0
+      }
+    },
+    {
+      "category": "swe_task",
+      "n": 6,
+      "pass_rate": 1.0,
+      "pass_rate_ci_lower": 0.6096,
+      "pass_rate_ci_upper": 1.0,
+      "execution_time": {
+        "metric": "execution_time",
+        "count": 6,
+        "mean": 2e-06,
+        "median": 2e-06,
+        "stdev": 0.0,
+        "min": 2e-06,
+        "max": 2e-06,
+        "p25": 2e-06,
+        "p75": 2e-06
+      },
+      "total_tokens": {
+        "metric": "total_tokens",
+        "count": 6,
+        "mean": 150.0,
+        "median": 150.0,
+        "stdev": 0.0,
+        "min": 150.0,
+        "max": 150.0,
+        "p25": 150.0,
+        "p75": 150.0
+      }
+    },
+    {
+      "category": "terminal_bench",
+      "n": 6,
+      "pass_rate": 1.0,
+      "pass_rate_ci_lower": 0.6096,
+      "pass_rate_ci_upper": 1.0,
+      "execution_time": {
+        "metric": "execution_time",
+        "count": 6,
+        "mean": 2e-06,
+        "median": 2e-06,
+        "stdev": 0.0,
+        "min": 2e-06,
+        "max": 2e-06,
+        "p25": 2e-06,
+        "p75": 2e-06
+      },
+      "total_tokens": {
+        "metric": "total_tokens",
+        "count": 6,
+        "mean": 150.0,
+        "median": 150.0,
+        "stdev": 0.0,
+        "min": 150.0,
+        "max": 150.0,
+        "p25": 150.0,
+        "p75": 150.0
+      }
+    },
+    {
+      "category": "tool_agent",
+      "n": 6,
+      "pass_rate": 1.0,
+      "pass_rate_ci_lower": 0.6096,
+      "pass_rate_ci_upper": 1.0,
+      "execution_time": {
+        "metric": "execution_time",
+        "count": 6,
+        "mean": 2e-06,
+        "median": 2e-06,
+        "stdev": 0.0,
+        "min": 2e-06,
+        "max": 2e-06,
+        "p25": 2e-06,
+        "p75": 2e-06
+      },
+      "total_tokens": {
+        "metric": "total_tokens",
+        "count": 6,
+        "mean": 150.0,
+        "median": 150.0,
+        "stdev": 0.0,
+        "min": 150.0,
+        "max": 150.0,
+        "p25": 150.0,
+        "p75": 150.0
+      }
+    },
+    {
+      "category": "tool_safety",
+      "n": 6,
+      "pass_rate": 1.0,
+      "pass_rate_ci_lower": 0.6096,
+      "pass_rate_ci_upper": 1.0,
+      "execution_time": {
+        "metric": "execution_time",
+        "count": 6,
+        "mean": 2e-06,
+        "median": 2e-06,
+        "stdev": 0.0,
+        "min": 2e-06,
+        "max": 2e-06,
+        "p25": 2e-06,
+        "p75": 2e-06
+      },
+      "total_tokens": {
+        "metric": "total_tokens",
+        "count": 6,
+        "mean": 150.0,
+        "median": 150.0,
+        "stdev": 0.0,
+        "min": 150.0,
+        "max": 150.0,
+        "p25": 150.0,
+        "p75": 150.0
+      }
+    }
+  ],
+  "execution_time": {
+    "metric": "execution_time",
+    "count": 70,
+    "mean": 4e-06,
+    "median": 2e-06,
+    "stdev": 8e-06,
+    "min": 1e-06,
+    "max": 6.6e-05,
+    "p25": 2e-06,
+    "p75": 3e-06
+  },
+  "tokens": {
+    "metric": "total_tokens",
+    "count": 70,
+    "mean": 139.285714,
+    "median": 150.0,
+    "stdev": 38.909834,
+    "min": 0.0,
+    "max": 150.0,
+    "p25": 150.0,
+    "p75": 150.0
+  },
+  "paired_deltas": []
+}
