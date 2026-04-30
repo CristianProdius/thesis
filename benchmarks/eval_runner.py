@@ -255,6 +255,11 @@ async def run_evaluation(
             else:
                 await runner.run(case.scenario_input, service=case.service)
 
+    # Attach failure analysis to failed/error results
+    from benchmarks.failure_analysis import attach_failure_analysis
+
+    attach_failure_analysis(runner.results)
+
     return EvalRunSummary(metadata=metadata, results=runner.results)
 
 
@@ -330,6 +335,13 @@ def generate_summary_md(summary: EvalRunSummary) -> str:
         from benchmarks.ablations import generate_ablation_summary_md
 
         lines.append(generate_ablation_summary_md(ablation_results))
+
+    # Failure analysis section (if any results carry failure analysis)
+    failure_results = [r for r in summary.results if r.failure_analysis is not None]
+    if failure_results:
+        from benchmarks.failure_analysis import generate_failure_summary_md
+
+        lines.append(generate_failure_summary_md(failure_results))
 
     return "\n".join(lines) + "\n"
 
