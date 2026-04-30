@@ -1,0 +1,26 @@
+{
+  "name": "GOD-RLM Research Environment",
+  "build": {
+    "dockerfile": "../Dockerfile"
+  },
+  "workspaceFolder": "/workspace",
+  "postCreateCommand": "make setup",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "charliermarsh.ruff"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": ".venv/bin/python",
+        "python.testing.pytestEnabled": true
+      }
+    }
+  },
+  "remoteEnv": {
+    "OPENAI_API_KEY": "",
+    "ANTHROPIC_API_KEY": "",
+    "OPENROUTER_API_KEY": "",
+    "PYTHONPYCACHEPREFIX": "/tmp/pycache"
+  }
+}

@@ -2,8 +2,8 @@
 
 - **Run ID:** sample-ablation
 - **Mode:** offline
-- **Timestamp:** 2026-04-30T10:21:02.598213+00:00
-- **Git SHA:** 5521273
+- **Timestamp:** 2026-04-30T13:08:14.044739+00:00
+- **Git SHA:** 3af8901
 - **Git dirty:** True
 - **Python:** 3.12.13
 - **Platform:** macOS-26.4.1-arm64-arm-64bit

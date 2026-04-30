@@ -2,8 +2,8 @@
 
 - **Run ID:** sample-full-offline
 - **Mode:** offline
-- **Timestamp:** 2026-04-30T10:21:02.564763+00:00
-- **Git SHA:** 5521273
+- **Timestamp:** 2026-04-30T13:08:14.015285+00:00
+- **Git SHA:** 3af8901
 - **Git dirty:** True
 - **Python:** 3.12.13
 - **Platform:** macOS-26.4.1-arm64-arm-64bit
@@ -52,7 +52,7 @@
 | Invalid tool handling | tool_agent | pass | 0.0000 |
 | Multi-tool orchestration | tool_agent | pass | 0.0000 |
 | SWE bug fix: off-by-one in pagination | swe_task | pass | 0.0000 |
-| SWE test addition: edge-case coverage | swe_task | pass | 0.0000 |
+| SWE test addition: edge-case coverage | swe_task | pass | 0.0007 |
 | SWE refactor: extract duplicated method | swe_task | pass | 0.0000 |
 | SWE API change: add required field | swe_task | pass | 0.0000 |
 | SWE docs correction: fix wrong example | swe_task | pass | 0.0000 |
@@ -83,5 +83,5 @@
 | Invalid vLLM base URL | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
 | Storage construction failure | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
 | Provider exception during execution | provider_error | Signal: provider error | Check provider availability, rate limits, and API keys. |
-| Malformed API payload | validation_error | Signal: malformed | Review input schema and validation rules. |
+| Malformed API payload | validation_error | Signal: validationerror | Review input schema and validation rules. |
 

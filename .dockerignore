@@ -1,0 +1,24 @@
+# Upstream reference repos (large, not part of core implementation)
+fold-agent/
+mem0/
+ralph-orchestrator/
+rlm-core/
+
+# Runtime / dev state
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+data/
+benchmarks/results/
+artifacts/
+
+# Git metadata
+.git/
+
+# Ralph agent scripts
+scripts/ralph/
