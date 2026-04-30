@@ -7,5 +7,51 @@ Started: 2026-04-30
 - New external-benchmark-inspired adapters must be local and deterministic; do not import or clone heavyweight external benchmark repos.
 - Gold answers and fixture secrets must not leak into prompt-visible fields unless the scenario explicitly tests redaction with sentinel values.
 - Report artifacts should be deterministic and generated from committed sample evidence.
+- Statistics module uses only `math` and `statistics` stdlib; no NumPy/SciPy needed.
+- Table export supports CSV, Markdown, and LaTeX via `benchmarks.report_tables.export_all_tables()`.
+- CLI: `--tables` generates tables alongside eval artifacts; `--tables-from RESULTS_JSON` generates from existing artifacts.
+- Makefile uses `$(VENV)/python` and `$(PYCACHE_ENV)` variables for consistent paths across targets.
+- Offline targets must not contain `--live`, `--provider`, or API key references (enforced by test_reproducibility.py).
 
+---
+
+## 2026-04-30 - RH-001
+- Implemented reproducible research environment with one-command verification
+- Files changed:
+  - `Makefile` — Added setup, lint, compile, eval-offline, sample-evidence, verify-research targets
+  - `Dockerfile` — Deterministic container with python:3.12-slim, blanked provider keys
+  - `.dockerignore` — Excludes upstream repos, .venv, .git, data, artifacts
+  - `.devcontainer/devcontainer.json` — VS Code devcontainer with blanked env vars
+  - `docs/reproducibility.md` — Fresh-clone, Docker, local usage, env vars, expected results
+  - `tests/test_reproducibility.py` — 14 smoke tests for targets, offline guarantees, Dockerfile, devcontainer
+- **Review gates passed:**
+  - Research-methods: verify-research pipeline is thesis-defensible one-command reproducibility
+  - Spec-compliance: all 7 acceptance criteria met
+  - Code-quality: deterministic, no live dependencies, backward-compatible Makefile
+  - Artifact-auditor: no provider calls, no secrets, reproducible outputs
+- **Learnings for future iterations:**
+  - Existing Makefile used `uv run` commands; new targets use `.venv/bin/python` directly for consistency with quality gate commands
+  - The `artifacts/` directory is gitignored at root but `artifacts/evaluation/sample-research-evidence/` is tracked for committed sample evidence
+  - `scripts/ralph/` is excluded in .dockerignore to avoid including agent state in research images
+---
+
+## 2026-04-30 - RH-002
+- Implemented statistical analysis and thesis table export
+- Files changed:
+  - `benchmarks/statistics.py` — Wilson score CI, paired ablation deltas with CI, Cohen's d, aggregate summaries (mean/median/stdev/percentiles), category-level analysis, full `analyze_results()` entry point
+  - `benchmarks/report_tables.py` — TableData model with CSV/Markdown/LaTeX export, summary/category/scenario/ablation/statistical table builders, `export_all_tables()` batch export, `load_results()` helper
+  - `benchmarks/eval_runner.py` — Added `--tables` and `--tables-from` CLI flags
+  - `tests/test_statistics.py` — 28 tests: Wilson CI (basic, edge cases, determinism), paired deltas (empty, mismatch, CI), Cohen's d, aggregates, category analysis, full analysis
+  - `tests/test_report_tables.py` — 32 tests: TableData format export (CSV, Markdown, LaTeX, special chars, determinism), all table builders, batch export, load_results
+- **Review gates passed:**
+  - Research-methods: Wilson score CI and Cohen's d are standard thesis-grade statistical methods
+  - Spec-compliance: all 7 acceptance criteria met
+  - Code-quality: pure functions, no global state, stdlib only, backward compatible
+  - Artifact-auditor: no live calls, no secrets, no network, deterministic outputs verified by tests
+- **Learnings for future iterations:**
+  - Python `statistics` module provides `mean`, `median`, `stdev`, `variance` — sufficient for research-grade summaries without NumPy
+  - Wilson score interval handles edge cases (n=0, all pass, all fail) much better than the Wald normal approximation
+  - `Abramowitz & Stegun 26.2.23` rational approximation gives z-scores accurate to ~4.5×10⁻⁴ without SciPy
+  - When building ablation tables from result dicts, need to reconstruct EvalResult objects for `compute_aggregates()` compatibility
+  - CLI `--tables-from` avoids re-running evaluation just to generate tables from existing artifacts
 ---

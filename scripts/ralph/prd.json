@@ -50,8 +50,8 @@
         "Commit locally with message `feat: RH-001 - Add reproducible research environment`."
       ],
       "priority": 1,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Implemented 2026-04-30. Makefile, Dockerfile, devcontainer, docs, and 14 smoke tests."
     },
     {
       "id": "RH-002",
@@ -67,8 +67,8 @@
         "Commit locally with message `feat: RH-002 - Add statistical analysis and thesis table export`."
       ],
       "priority": 2,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Implemented 2026-04-30. statistics.py (Wilson CI, paired deltas, Cohen's d, aggregates), report_tables.py (CSV/MD/LaTeX), CLI --tables/--tables-from, 60 tests."
     },
     {
       "id": "RH-003",

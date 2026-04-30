@@ -414,6 +414,19 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Model name for live mode (e.g. gpt-4o, claude-sonnet-4-20250514).",
     )
+    parser.add_argument(
+        "--tables",
+        action="store_true",
+        default=False,
+        help="Generate CSV, Markdown, and LaTeX tables alongside standard artifacts.",
+    )
+    parser.add_argument(
+        "--tables-from",
+        type=str,
+        default=None,
+        metavar="RESULTS_JSON",
+        help="Generate tables from an existing results.json file instead of running evaluation.",
+    )
     return parser
 
 
@@ -421,6 +434,22 @@ def main(argv: list[str] | None = None) -> int:
     """CLI entry point."""
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    # Tables-from mode: generate tables from an existing results.json
+    if args.tables_from:
+        from benchmarks.report_tables import export_all_tables, load_results
+
+        data = load_results(args.tables_from)
+        results_list = data.get("results", [])
+        tables_dir = Path(args.output_dir) if args.output_dir else (
+            Path(args.tables_from).parent / "tables"
+        )
+        written = export_all_tables(results_list, tables_dir)
+        print(f"Tables generated from: {args.tables_from}")
+        print(f"Output directory: {tables_dir}")
+        for name, path in sorted(written.items()):
+            print(f"  {name}: {path}")
+        return 0
 
     # Live mode safety gates
     if args.mode == "live":
@@ -475,6 +504,16 @@ def main(argv: list[str] | None = None) -> int:
 
     # Write artifacts
     paths = write_artifacts(output_dir, summary)
+
+    # Generate tables if requested
+    if args.tables:
+        from benchmarks.report_tables import export_all_tables
+
+        results_dicts = [r.to_dict() for r in summary.results]
+        tables_dir = output_dir / "tables"
+        table_paths = export_all_tables(results_dicts, tables_dir)
+        for name, path in table_paths.items():
+            paths[f"tables/{name}"] = path
 
     # Print summary to stdout
     print(f"Run ID: {run_id}")
