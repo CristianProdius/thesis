@@ -201,7 +201,7 @@
         "Commit locally with message `feat: RS-010 - Finalize research evidence suite`."
       ],
       "priority": 10,
-      "passes": false,
+      "passes": true,
       "notes": ""
     }
   ]

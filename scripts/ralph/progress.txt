@@ -21,6 +21,8 @@ Started: 2026-04-30
 - For "no live provider" tests, check module source code (`importlib.util.find_spec`) rather than `sys.modules`, because other test modules may pre-load provider SDKs in the full suite.
 - Review packets are generated from `EvalResult` lists via `build_review_packet()`; the UI server at `tools/reviewer_ui/server.py` serves static HTML and JSON APIs at `/api/packet` and `/api/scores`.
 - Score validation uses `validate_score()` → list of errors; conversion to `HumanReviewRecord` via `score_to_human_review_record()`.
+- Sample artifact generation scripts should use fixed `run_id` values and be placed in `scripts/` for reproducibility.
+- CI smoke steps should include `tools/` in lint/compile targets alongside `src`, `tests`, `benchmarks`.
 
 ---
 
@@ -166,4 +168,24 @@ Started: 2026-04-30
   - The reviewer UI server serves static files from `tools/reviewer_ui/static/` and API endpoints at `/api/packet` and `/api/scores`
   - Rubric field names (correctness, grounding, completeness, conciseness, trace_usefulness) are defined in `_RUBRIC_FIELDS` and rendered dynamically in the UI
   - Manual browser verification needed for UI — no browser testing tools configured in CI
+---
+
+## 2026-04-30 - RS-010
+- Created `docs/evaluation/ablation-study.md` documenting ablation configurations, CLI usage, aggregate metrics, delta analysis, and thesis usage
+- Created `docs/evaluation/live-benchmarking.md` documenting safety gates, CLI usage, ProviderConfig/BudgetTracker/LiveRunConfig components, and manual execution workflow
+- Created `docs/evaluation/failure-analysis.md` documenting 8-category taxonomy, heuristic classification, artifact output, and thesis usage
+- Created `docs/evaluation/human-review.md` documenting review packets, rubric fields, reviewer UI, score validation/persistence, and thesis usage
+- Updated `docs/evaluation/README.md` with expanded category table (46+ scenarios across 10 categories), new artifact schema fields, additional evaluation modes section with cross-links
+- Updated `docs/evaluation/research-mapping.md` with new research concept mappings: RULER/LongBench v2, Mem0 quality dimensions, tau-bench/AgentBench, SWE-bench, ablation studies, failure analysis; updated summary table
+- Generated deterministic sample artifacts under `artifacts/evaluation/sample-research-evidence/`: full-offline (46 scenarios), ablation (44 scenarios), and review-packet.json
+- Created `scripts/generate_sample_evidence.py` for reproducible sample artifact generation
+- Updated `.github/workflows/ci.yml`: added ablation study smoke step, expanded lint/compile to include `tools/`
+- All quality gates pass: 783 tests, ruff clean, compileall clean, full offline eval (46 scenarios, 89.1% pass)
+- Confirmed all RS-001 through RS-010 stories have `passes: true`
+- Files changed: `docs/evaluation/ablation-study.md` (new), `docs/evaluation/live-benchmarking.md` (new), `docs/evaluation/failure-analysis.md` (new), `docs/evaluation/human-review.md` (new), `docs/evaluation/README.md`, `docs/evaluation/research-mapping.md`, `artifacts/evaluation/sample-research-evidence/` (new, 9 files), `scripts/generate_sample_evidence.py` (new), `.github/workflows/ci.yml`
+- **Learnings for future iterations:**
+  - Sample artifact generation should use fixed `run_id` values for reproducibility and to avoid timestamp-based directory names
+  - The ablation smoke test in CI should filter to a small category (e.g., baseline) to keep CI runtime short
+  - CI lint and compile steps should include `tools/` directory alongside `src`, `tests`, `benchmarks`
+  - The 5 "errors" in the 89.1% pass rate are expected robustness scenarios that deliberately trigger error conditions
 ---
