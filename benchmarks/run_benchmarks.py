@@ -20,7 +20,6 @@ import json
 import time
 import statistics
 from dataclasses import dataclass, field
-from typing import Any
 
 import requests
 

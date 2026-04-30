@@ -10,6 +10,8 @@ __pycache__/
 .env
 data/
 benchmarks/results/
+scripts/ralph/.last-branch
+scripts/ralph/*.log
 
 # Reference upstream repos retained outside the canonical implementation surface
 fold-agent/
