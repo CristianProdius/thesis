@@ -33,6 +33,9 @@ from benchmarks.eval_models import (
 from benchmarks.scenarios import ScenarioInput, ScenarioRunner, build_all_inputs
 from benchmarks.scenarios_combined import build_combined_inputs
 from benchmarks.scenarios_folding import build_folding_inputs
+from benchmarks.scenarios_long_context_advanced import (
+    build_advanced_long_context_inputs,
+)
 from benchmarks.scenarios_memory import build_memory_inputs
 from benchmarks.scenarios_robustness import (
     RobustnessCase,
@@ -89,6 +92,12 @@ def collect_inputs(
                 if inp.scenario.scenario_id not in seen_ids:
                     inputs.append(inp)
                     seen_ids.add(inp.scenario.scenario_id)
+
+    if ScenarioCategory.LONG_CONTEXT in all_categories:
+        for inp in build_advanced_long_context_inputs(run_id):
+            if inp.scenario.scenario_id not in seen_ids:
+                inputs.append(inp)
+                seen_ids.add(inp.scenario.scenario_id)
 
     if ScenarioCategory.FOLDING in all_categories:
         for inp in build_folding_inputs(run_id):
