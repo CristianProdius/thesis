@@ -7,5 +7,20 @@ Started: 2026-04-30
 - New evaluation fields must preserve old artifact compatibility; optional evidence fields should not require old records to contain them.
 - The evaluation runner is the central integration point for new scenario categories and artifact summaries.
 - Every story must run focused tests first, then the full gates before committing.
+- New optional EvalResult fields use conditional serialization (`if self.field is not None`) to avoid breaking old artifact readers that don't expect those keys.
+- When adding new ScenarioCategory values, update the category-coverage test in `test_sample_artifacts.py` to only assert categories with registered builders.
 
+---
+
+## 2026-04-30 - RS-001
+- Extended `ScenarioCategory` enum with `ABLATION`, `TOOL_AGENT`, `SWE_TASK`, `HUMAN_REVIEW`
+- Added `AblationConfig` (frozen dataclass), `FailureCategory` enum, `FailureAnalysisRecord`, and `HumanReviewRecord` dataclasses in `benchmarks/eval_models.py`
+- Extended `EvalResult` with optional `ablation`, `failure_analysis`, `human_review` fields; serialized only when present to preserve backward compat
+- Added 18 new tests covering new types, serialization, JSONL, and backward compatibility with sample artifacts
+- Updated `test_sample_artifacts.py` category coverage test to only check categories with registered scenario builders
+- Files changed: `benchmarks/eval_models.py`, `tests/test_eval_models.py`, `tests/test_sample_artifacts.py`
+- **Learnings for future iterations:**
+  - New optional fields on `EvalResult` must use conditional `to_dict` serialization to keep old readers working
+  - Adding enum members to `ScenarioCategory` affects the `--category` CLI choices automatically (str enum)
+  - The category coverage test must be updated when new categories are added but don't yet have scenario builders
 ---

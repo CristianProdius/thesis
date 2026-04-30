@@ -43,7 +43,7 @@
         "Commit locally with message `feat: RS-001 - Extend evaluation schema for research evidence`."
       ],
       "priority": 1,
-      "passes": false,
+      "passes": true,
       "notes": ""
     },
     {
