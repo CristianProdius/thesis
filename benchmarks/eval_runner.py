@@ -346,6 +346,31 @@ def build_parser() -> argparse.ArgumentParser:
         default=False,
         help="Run ablation study: execute scenarios under all four subsystem configurations.",
     )
+    # Live-mode safety gates
+    parser.add_argument(
+        "--allow-live",
+        action="store_true",
+        default=False,
+        help="Explicit opt-in for live benchmark mode (required with --mode live).",
+    )
+    parser.add_argument(
+        "--max-budget-usd",
+        type=float,
+        default=None,
+        help="Maximum budget in USD for live mode (required with --mode live).",
+    )
+    parser.add_argument(
+        "--provider",
+        type=str,
+        default=None,
+        help="Provider name for live mode (e.g. openai, anthropic).",
+    )
+    parser.add_argument(
+        "--model",
+        type=str,
+        default=None,
+        help="Model name for live mode (e.g. gpt-4o, claude-sonnet-4-20250514).",
+    )
     return parser
 
 
@@ -354,11 +379,25 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    # Reject live mode
+    # Live mode safety gates
     if args.mode == "live":
+        from benchmarks.live_runner import LiveRunnerError, validate_live_cli_args
+
+        try:
+            validate_live_cli_args(
+                allow_live=args.allow_live,
+                max_budget_usd=args.max_budget_usd,
+                provider=args.provider,
+                model=args.model,
+            )
+        except LiveRunnerError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
+        # Live config validated but we do not execute live runs in CI/automation.
+        # The validated config is available for manual execution only.
         print(
-            "ERROR: Live mode is not implemented. "
-            "Live benchmarks require manual execution with provider credentials.",
+            "ERROR: Live execution is not supported in automated mode. "
+            "Use the validated LiveRunConfig for manual provider calls.",
             file=sys.stderr,
         )
         return 1
