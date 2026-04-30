@@ -9,6 +9,18 @@ Started: 2026-04-30
 - Every story must run focused tests first, then the full gates before committing.
 - New optional EvalResult fields use conditional serialization (`if self.field is not None`) to avoid breaking old artifact readers that don't expect those keys.
 - When adding new ScenarioCategory values, update the category-coverage test in `test_sample_artifacts.py` to only assert categories with registered builders.
+- Ablation runner uses `copy.copy()` on `ScenarioInput` to adapt fold/memory flags per config; the `ScenarioInput` dataclass is mutable.
+- The `--ablation` flag skips robustness scenarios and runs only standard scenario inputs through the four ablation configs.
+- Live mode CLI validation uses `validate_live_cli_args()` from `benchmarks/live_runner.py` as a single entry point; even with valid config, automated execution still exits 1.
+- New scenario modules for existing categories (e.g., LONG_CONTEXT, MEMORY) integrate via `collect_inputs()` in eval_runner.py using deduplication by `seen_ids`.
+- Memory-quality scenarios must all have `memory_enabled=True` and a `user_id`; the selective-forgetting scenario uses zero retrievals to test graceful degradation.
+- New category scenario modules (e.g., TOOL_AGENT) integrate via `collect_inputs()` in eval_runner.py with their own builder block and `seen_ids` dedup — also add to the `all_categories` default set.
+- When adding a new category with a builder, update `test_sample_artifacts.py` `expected_with_builders` set.
+- Use `@pytest.mark.asyncio` / `async def` for async tests; do not use `asyncio.get_event_loop().run_until_complete()` (breaks in Python 3.12 full suite).
+- SWE-task scenarios use `SweTaskFixture` with in-memory `file_map`/`expected_patch` dicts; the `evaluate_swe_task()` function validates patches deterministically without external repos.
+- For "no live provider" tests, check module source code (`importlib.util.find_spec`) rather than `sys.modules`, because other test modules may pre-load provider SDKs in the full suite.
+- Review packets are generated from `EvalResult` lists via `build_review_packet()`; the UI server at `tools/reviewer_ui/server.py` serves static HTML and JSON APIs at `/api/packet` and `/api/scores`.
+- Score validation uses `validate_score()` → list of errors; conversion to `HumanReviewRecord` via `score_to_human_review_record()`.
 
 ---
 
@@ -23,4 +35,135 @@ Started: 2026-04-30
   - New optional fields on `EvalResult` must use conditional `to_dict` serialization to keep old readers working
   - Adding enum members to `ScenarioCategory` affects the `--category` CLI choices automatically (str enum)
   - The category coverage test must be updated when new categories are added but don't yet have scenario builders
+---
+
+## 2026-04-30 - RS-002
+- Created `benchmarks/ablations.py` with four deterministic ablation configs: `baseline_dspy`, `folding_only`, `memory_only`, `folding_memory`
+- Implemented `AblationRunner` that accepts `ScenarioInput` list and runs each under all four configs, tagging results with `AblationConfig`
+- Added `compute_aggregates()` and `compute_deltas()` for pass rate, tokens, folding ratio, memory retrievals, and execution time
+- Added `generate_ablation_summary_md()` producing aggregate and delta Markdown tables
+- Extended `benchmarks/eval_runner.py` with `--ablation` CLI flag and `ablation=` parameter on `run_evaluation()`
+- Integrated ablation summary section into `generate_summary_md()` when results carry ablation configs
+- Added 34 tests in `tests/test_ablations.py` covering configs, runner, aggregates, deltas, markdown, CLI integration, and offline guarantees
+- Files changed: `benchmarks/ablations.py` (new), `benchmarks/eval_runner.py`, `tests/test_ablations.py` (new)
+- **Learnings for future iterations:**
+  - `ScenarioInput` is a mutable dataclass; use `copy.copy()` to adapt flags without altering the original
+  - When memory_enabled is set in an adapted input but no user_id/session_id exists, a default must be injected
+  - Ablation mode skips robustness scenarios (they are special-cased with their own service instances)
+  - The `generate_summary_md()` function conditionally appends ablation tables only when ablation results are present
+---
+
+## 2026-04-30 - RS-003
+- Created `benchmarks/live_runner.py` with `ProviderConfig`, `BudgetTracker`, `LiveRunConfig`, and `validate_live_cli_args()`
+- Extended `benchmarks/eval_runner.py` with `--allow-live`, `--max-budget-usd`, `--provider`, `--model` CLI flags
+- Live mode now validates all safety gates before rejecting automated execution; previously it was a flat rejection
+- Added 40 tests in `tests/test_live_runner.py` covering provider config, budget tracking, config validation, CLI integration, and no-live-provider guarantees
+- Files changed: `benchmarks/live_runner.py` (new), `benchmarks/eval_runner.py`, `tests/test_live_runner.py` (new)
+- **Learnings for future iterations:**
+  - The `validate_live_cli_args()` function is the single validation entry point for live mode; it returns a `LiveRunConfig` on success
+  - Even with valid live config, CLI main() exits 1 to prevent automated live execution — manual execution only
+  - `BudgetTracker` rejects zero, negative, inf, and NaN budgets in `__post_init__`
+  - Live-mode CLI flags are harmlessly ignored when `--mode offline` is used
+  - The CI quality gate test checks that `prd.json` quality gates never include `--allow-live`
+---
+
+## 2026-04-30 - RS-004
+- Created `benchmarks/scenarios_long_context_advanced.py` with 5 deterministic advanced long-context scenarios
+- Scenarios: multi-hop tracing, aggregation, conflicting facts, middle-position degradation, structured-data reasoning
+- All tagged with research labels: `ruler`, `longbench-v2`, `aggregation`, `multi-hop`, `position-sensitive`
+- Integrated into `benchmarks/eval_runner.py` via `collect_inputs()` under LONG_CONTEXT category using dedup by `seen_ids`
+- Added 29 tests in `tests/test_scenarios_long_context_advanced.py` covering definitions, builder, execution, traces, serialization, offline guarantee, determinism, and eval runner integration
+- Files changed: `benchmarks/scenarios_long_context_advanced.py` (new), `benchmarks/eval_runner.py`, `tests/test_scenarios_long_context_advanced.py` (new)
+- **Learnings for future iterations:**
+  - New scenario modules for an existing category integrate by adding a builder call block in `collect_inputs()` with dedup via `seen_ids`
+  - The existing `build_all_inputs()` in scenarios.py serves both BASELINE and LONG_CONTEXT; new long-context scenarios should be added in a separate module and builder
+  - Context builders should produce >1000 chars to be meaningful for long-context evaluation
+  - Each advanced scenario should carry at least one research-aligned tag (ruler, longbench-v2, etc.) for traceability
+---
+
+## 2026-04-30 - RS-005
+- Created `benchmarks/scenarios_memory_quality.py` with 6 deterministic memory-quality scenarios
+- Scenarios: preference update, contradiction handling, stale memory, selective forgetting, cross-session recall, full-context vs retrieval comparison
+- All tagged with research label `mem0` and quality-specific tags (preference-update, contradiction, stale, forgetting, cross-session, retrieval-comparison)
+- Integrated into `benchmarks/eval_runner.py` via `collect_inputs()` under MEMORY category using dedup by `seen_ids`
+- Added 40 tests in `tests/test_scenarios_memory_quality.py` covering definitions, builder, execution, traces, memory records, serialization, offline guarantee, determinism, and eval runner integration
+- Files changed: `benchmarks/scenarios_memory_quality.py` (new), `benchmarks/eval_runner.py`, `tests/test_scenarios_memory_quality.py` (new)
+- **Learnings for future iterations:**
+  - Memory-quality scenarios follow the same `ScenarioInput` pattern as base memory scenarios but test quality dimensions
+  - The selective-forgetting scenario uses `memory_retrieved_count=0` and empty `memory_context` to simulate removed memories
+  - Cross-session recall requires both `user_id` and `session_id` to demonstrate multi-session memory persistence
+  - The full-context vs retrieval scenario uses a richer `context` field alongside a subset `memory_context` to test retrieval adequacy
+  - All memory-quality scenarios integrate under the existing `ScenarioCategory.MEMORY` — no new category needed
+---
+
+## 2026-04-30 - RS-006
+- Created `benchmarks/scenarios_tool_agent.py` with 4 deterministic fake tools (calculator, file_search, todo_api, ticketing_api)
+- Added `FakeToolSpec`, `FakeToolCall`, `ToolTrace` dataclasses for tool interaction modeling
+- Implemented `execute_fake_tool()` for deterministic tool execution and `run_tool_sequence()` for multi-step traces
+- Added 6 deterministic scenarios: single calculation, file search, multi-step todo, ticketing policy compliance, invalid tool handling, multi-tool orchestration
+- All tagged with research labels: `tau-bench`, `agentbench`
+- Integrated into `benchmarks/eval_runner.py` via `collect_inputs()` under TOOL_AGENT category
+- Updated `test_sample_artifacts.py` `expected_with_builders` to include `tool_agent`
+- Added 70 tests in `tests/test_scenarios_tool_agent.py` covering tool specs, execution, traces, policy compliance, invalid handling, scenarios, runner integration, determinism, and no-live-provider guarantees
+- Files changed: `benchmarks/scenarios_tool_agent.py` (new), `benchmarks/eval_runner.py`, `tests/test_scenarios_tool_agent.py` (new), `tests/test_sample_artifacts.py`
+- **Learnings for future iterations:**
+  - New category modules need three integration points: import in eval_runner, block in `collect_inputs()`, and addition to `all_categories` default set
+  - When adding a category with a builder, update `expected_with_builders` in `test_sample_artifacts.py`
+  - Use `@pytest.mark.asyncio` + `async def` + `await` for async tests; `asyncio.get_event_loop().run_until_complete()` fails in Python 3.12 full test suite
+  - Tool-agent scenarios don't need memory_enabled; they work with the standard `FakeQueryExecutor` path
+  - The `execute_fake_tool()` function is the deterministic core; expected traces are built from it and compared in tests
+---
+
+## 2026-04-30 - RS-007
+- Created `benchmarks/scenarios_swe_tasks.py` with `SweTaskFixture` and `SweTaskTrace` dataclasses
+- Added 6 deterministic SWE-style task fixtures: bug fix (off-by-one), test addition (edge cases), refactor (extract method), API change (add field), docs correction (wrong example), regression diagnosis (cache key mismatch)
+- Each fixture uses in-memory file maps (`file_map` + `expected_patch`) — no external repos
+- Implemented `evaluate_swe_task()` for deterministic patch/test outcome evaluation
+- Added `get_fixture()` and `get_expected_trace()` lookup helpers
+- All scenarios tagged with `swe-bench` and task-type-specific research labels
+- Integrated into `benchmarks/eval_runner.py` via `collect_inputs()` under SWE_TASK category with `seen_ids` dedup
+- Updated `test_sample_artifacts.py` `expected_with_builders` to include `swe_task`
+- Added 62 tests in `tests/test_scenarios_swe_tasks.py` covering fixtures, evaluation, traces, lookups, definitions, input builder, execution, runner integration, serialization, determinism, and no-live-provider guarantees
+- Files changed: `benchmarks/scenarios_swe_tasks.py` (new), `benchmarks/eval_runner.py`, `tests/test_scenarios_swe_tasks.py` (new), `tests/test_sample_artifacts.py`
+- **Learnings for future iterations:**
+  - SWE-task scenarios use `SweTaskFixture` with `file_map`/`expected_patch` dicts instead of tool traces — the pattern is fixture-based, not interaction-based
+  - The `evaluate_swe_task()` function is the deterministic core; patches are validated by checking that target files exist in the fixture
+  - SWE tasks don't need `memory_enabled` or `fold_enabled`; they work with the standard `FakeQueryExecutor` path
+  - The `_fixture_to_context()` helper serializes the file map into a context string with file separators for the scenario input
+  - Expected substring for each scenario is the `task_id`, which appears in the executor result JSON
+---
+
+## 2026-04-30 - RS-008
+- Created `benchmarks/failure_analysis.py` with heuristic failure classifier and Markdown summary generator
+- Implemented `classify_failure()` mapping trace/tag/stat signals to 8 `FailureCategory` values with priority ordering
+- Implemented `attach_failure_analysis()` to batch-classify failed/error results in-place
+- Implemented `generate_failure_summary_md()` producing category distribution and per-failure detail tables
+- Integrated into `benchmarks/eval_runner.py`: auto-attach after scenario execution, append failure section to `summary.md`
+- Added 51 tests in `tests/test_failure_analysis.py` covering all 8 categories, priority ordering, record structure, attach behavior, summary generation, eval_runner integration, and no-live-provider guarantees
+- Files changed: `benchmarks/failure_analysis.py` (new), `benchmarks/eval_runner.py`, `tests/test_failure_analysis.py` (new)
+- **Learnings for future iterations:**
+  - Failure classification uses signal-based heuristics with priority ordering: validation > provider > tool > memory_pollution > bad_retrieval > over_compression > lost_in_middle > unknown
+  - The `_collect_signals()` function gathers lowercase text from tags, trace steps, trace notes, result notes, and category for matching
+  - Tests for "no live provider" must check the module source code, not `sys.modules`, because other tests in the full suite may import provider SDKs
+  - The `attach_failure_analysis()` function skips results that already have a `failure_analysis` to allow manual overrides
+  - Failure summary tables are conditionally appended to `summary.md` only when failures with analysis exist
+---
+
+## 2026-04-30 - RS-009
+- Created `benchmarks/review_packets.py` with `ReviewPacketItem`, `ReviewPacket` dataclasses, packet generation, export, score validation, and save/load functions
+- Implemented `build_review_packet()` and `build_review_packet_from_summary()` for extracting review packets from evaluation artifacts
+- Implemented `validate_score()` for rubric field validation (0-5 int range, required reviewer_id/result_id/timestamp)
+- Implemented `score_to_human_review_record()` to convert validated scores to `HumanReviewRecord` instances
+- Implemented `save_scores()` / `load_scores()` for local JSON persistence of reviewer scores
+- Created `tools/reviewer_ui/server.py` with local HTTP server serving static UI and `/api/packet` + `/api/scores` JSON endpoints
+- Created `tools/reviewer_ui/static/index.html` with responsive reviewer UI showing scenario title, context excerpt, trace, tags, verdict, and 5-field rubric sliders
+- UI dynamically renders rubric fields from packet's `rubric_definition`; saves scores via POST to local server
+- Added 50 tests in `tests/test_review_packets.py` covering packet generation, item fields, context excerpt truncation, export/import, score validation, save/load, server module, static UI, no-provider/no-network guarantees, and integration cycles
+- Files changed: `benchmarks/review_packets.py` (new), `tools/reviewer_ui/__init__.py` (new), `tools/reviewer_ui/server.py` (new), `tools/reviewer_ui/static/index.html` (new), `tests/test_review_packets.py` (new)
+- **Learnings for future iterations:**
+  - Review packets use `_excerpt_context()` to extract context from notes → trace_notes → trace_steps, with 500-char truncation
+  - The `validate_score()` function returns a list of error strings (empty = valid); use it before `score_to_human_review_record()`
+  - The reviewer UI server serves static files from `tools/reviewer_ui/static/` and API endpoints at `/api/packet` and `/api/scores`
+  - Rubric field names (correctness, grounding, completeness, conciseness, trace_usefulness) are defined in `_RUBRIC_FIELDS` and rendered dynamically in the UI
+  - Manual browser verification needed for UI — no browser testing tools configured in CI
 ---
