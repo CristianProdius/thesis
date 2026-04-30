@@ -2,8 +2,8 @@
 
 - **Run ID:** sample-full-offline
 - **Mode:** offline
-- **Timestamp:** 2026-04-30T13:37:52.713285+00:00
-- **Git SHA:** 423741a
+- **Timestamp:** 2026-04-30T13:46:32.122107+00:00
+- **Git SHA:** 32f3980
 - **Git dirty:** True
 - **Python:** 3.12.13
 - **Platform:** macOS-26.4.1-arm64-arm-64bit
@@ -12,7 +12,7 @@
 
 | Total | Passed | Failed | Errors | Pass Rate |
 |-------|--------|--------|--------|-----------|
-| 58 | 53 | 0 | 5 | 91.4% |
+| 64 | 53 | 6 | 5 | 82.8% |
 
 ## Scenarios
 
@@ -69,6 +69,12 @@
 | Evidence chain construction | browsecomp | pass | 0.0000 |
 | Distractor resistance in retrieval | browsecomp | pass | 0.0000 |
 | Conflicting source resolution | browsecomp | pass | 0.0000 |
+| Form filling workflow | osworld | fail | 0.0000 |
+| Settings change workflow | osworld | fail | 0.0000 |
+| Multi-step navigation workflow | osworld | fail | 0.0000 |
+| Recovery from invalid state | osworld | fail | 0.0000 |
+| Task completion verification | osworld | fail | 0.0000 |
+| Multi-application workflow | osworld | fail | 0.0000 |
 | Missing provider credentials | robustness | error | 0.0000 |
 | Invalid vLLM base URL | robustness | error | 0.0000 |
 | Storage construction failure | robustness | error | 0.0000 |
@@ -83,17 +89,23 @@
 
 | Failure Category | Count |
 |-----------------|-------|
-| over_compression | 3 |
+| over_compression | 8 |
 | provider_error | 1 |
-| validation_error | 1 |
+| validation_error | 2 |
 
 ### Failure Details
 
 | Scenario | Category | Evidence | Mitigation |
 |----------|----------|----------|------------|
+| Form filling workflow | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
+| Settings change workflow | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
+| Multi-step navigation workflow | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
+| Recovery from invalid state | validation_error | Signal: validation | Review input schema and validation rules. |
+| Task completion verification | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
+| Multi-application workflow | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
 | Missing provider credentials | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
 | Invalid vLLM base URL | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
 | Storage construction failure | over_compression | Signal: folding | Reduce folding aggressiveness or preserve key segments. |
 | Provider exception during execution | provider_error | Signal: provider error | Check provider availability, rate limits, and API keys. |
-| Malformed API payload | validation_error | Signal: malformed | Review input schema and validation rules. |
+| Malformed API payload | validation_error | Signal: validation | Review input schema and validation rules. |
 

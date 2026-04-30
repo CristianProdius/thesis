@@ -12,6 +12,10 @@ Started: 2026-04-30
 - CLI: `--tables` generates tables alongside eval artifacts; `--tables-from RESULTS_JSON` generates from existing artifacts.
 - Makefile uses `$(VENV)/python` and `$(PYCACHE_ENV)` variables for consistent paths across targets.
 - Offline targets must not contain `--live`, `--provider`, or API key references (enforced by test_reproducibility.py).
+- When adding a new ScenarioCategory, update: eval_models.py enum, eval_runner.py (import + collect_inputs block + all_categories set), and test_sample_artifacts.py expected category set.
+- Gold answers for retrieval/BrowseComp scenarios must be synthesized phrases that don't appear verbatim in corpus documents; use `check_gold_leakage()` and dedicated leakage tests to enforce.
+- OSWorld-lite scenarios use frozen dataclass state machines with UIState/UIAction/StateTransition; `simulate_workflow()` replays expected actions through the transition map.
+- For workflow leakage tests, check the full ordered action sequence — individual action names appear in available_actions intentionally (they show what agent *can* do, not what it *should* do).
 
 ---
 
@@ -54,4 +58,67 @@ Started: 2026-04-30
   - `Abramowitz & Stegun 26.2.23` rational approximation gives z-scores accurate to ~4.5×10⁻⁴ without SciPy
   - When building ablation tables from result dicts, need to reconstruct EvalResult objects for `compute_aggregates()` compatibility
   - CLI `--tables-from` avoids re-running evaluation just to generate tables from existing artifacts
+---
+
+## 2026-04-30 - RH-003
+- Implemented Terminal-Bench-lite local adapter with 6 deterministic terminal-agent scenarios
+- Files changed:
+  - `benchmarks/scenarios_terminal_bench_lite.py` — CommandEntry, TerminalTaskFixture, TerminalTaskTrace models; destructive command safety check; 6 scenarios (command sequencing, file inspection, patch reasoning, log diagnosis, test selection, multi-step file ops); evaluate_terminal_task(); build_terminal_bench_inputs()
+  - `benchmarks/eval_models.py` — Added `TERMINAL_BENCH = "terminal_bench"` to ScenarioCategory enum
+  - `benchmarks/eval_runner.py` — Added import and collection block for terminal_bench category
+  - `tests/test_scenarios_terminal_bench_lite.py` — 60 tests: CommandEntry/fixture models, trace creation/serialization, destructive command detection, evaluation, scenario definitions, builder, ScenarioRunner execution, eval_runner integration, determinism, no-live-provider
+  - `tests/test_sample_artifacts.py` — Updated expected category set to include terminal_bench
+  - `artifacts/evaluation/sample-research-evidence/` — Regenerated with 52 scenarios (was 46)
+- **Review gates passed:**
+  - Research-methods: 6 scenarios covering 5 Terminal-Bench task types with in-memory transcripts and safety checks; thesis-defensible
+  - Spec-compliance: all 7 acceptance criteria met
+  - Code-quality: frozen dataclasses, pure functions, follows existing scenario module patterns exactly
+  - Artifact-auditor: no live calls, no network, no destructive commands (enforced by DESTRUCTIVE_PATTERNS + tests), deterministic outputs
+- **Learnings for future iterations:**
+  - Adding a new ScenarioCategory enum value automatically expands CLI `--category` choices (dynamic generation)
+  - Must update `test_sample_artifacts.py::test_generated_category_coverage` expected set when adding new categories
+  - Fixture `expected_answer` only appears in `executor_result` (simulated model response), not in prompt-visible `context`, preventing leakage
+  - Terminal-Bench scenarios use tuple[CommandEntry, ...] for transcript to keep fixtures frozen/hashable
+---
+
+## 2026-04-30 - RH-004
+- Implemented BrowseComp-lite retrieval benchmark with 6 deterministic scenarios
+- Files changed:
+  - `benchmarks/scenarios_browsecomp_lite.py` — Document, EvidenceLink, RetrievalTaskFixture, RetrievalTaskTrace models; check_gold_leakage(); evaluate_retrieval_task(); 6 scenarios (multi-hop retrieval, disambiguation, temporal, evidence-chain, distractor resistance, conflicting sources); build_browsecomp_inputs()
+  - `benchmarks/eval_models.py` — Added `BROWSECOMP = "browsecomp"` to ScenarioCategory enum
+  - `benchmarks/eval_runner.py` — Added import and collection block for browsecomp category
+  - `tests/test_scenarios_browsecomp_lite.py` — 62 tests: Document/EvidenceLink/Fixture models, trace creation/serialization, leakage detection (3 dedicated leakage tests), evaluation, scenario definitions, builder, ScenarioRunner execution, eval_runner integration, determinism, no-live-provider, task type coverage
+  - `tests/test_sample_artifacts.py` — Updated expected category set to include browsecomp
+  - `artifacts/evaluation/sample-research-evidence/` — Regenerated with 58 scenarios (was 52)
+- **Review gates passed:**
+  - Research-methods: 6 scenarios covering 5 BrowseComp retrieval task types with local corpus, distractors, leakage guards; thesis-defensible
+  - Spec-compliance: all 7 acceptance criteria met
+  - Code-quality: frozen dataclasses, pure functions, follows existing scenario module patterns exactly
+  - Artifact-auditor: no live calls, no network imports, no secrets, gold answers stored separately from context (enforced by check_gold_leakage + tests), deterministic outputs
+- **Learnings for future iterations:**
+  - Gold answers must be synthesized phrases that don't appear verbatim in corpus — "distributed systems and fault tolerance" leaked because it was a verbatim copy from the document; changed to "fault-tolerant distributed computing"
+  - Very short gold answers like "Rust" match as substrings in unrelated document titles/content; use longer synthesized answers like "Rust (event-driven systems framework)"
+  - `_fixture_to_context()` must deliberately exclude `gold_answer` and `evidence_chain` fields to prevent leakage — this is the primary leakage boundary
+  - BrowseComp scenarios use tuple[Document, ...] for corpus and tuple[EvidenceLink, ...] for evidence chains to keep fixtures frozen/hashable
+---
+
+## 2026-04-30 - RH-005
+- Implemented OSWorld-lite workflow benchmark with 6 deterministic state-machine scenarios
+- Files changed:
+  - `benchmarks/scenarios_osworld_lite.py` — UIState, UIAction, StateTransition, WorkflowFixture, WorkflowTrace models; simulate_workflow(); check_valid_transitions(); 6 scenarios (form filling, settings change, multi-step navigation, recovery from invalid, task completion verification, multi-app workflow); build_osworld_inputs()
+  - `benchmarks/eval_models.py` — Added `OSWORLD = "osworld"` to ScenarioCategory enum
+  - `benchmarks/eval_runner.py` — Added import and collection block for osworld category
+  - `tests/test_scenarios_osworld_lite.py` — 63 tests: UIState/UIAction/StateTransition models, WorkflowFixture validation, WorkflowTrace creation/serialization, state machine simulation/validation, scenario definitions, builder, ScenarioRunner execution, eval_runner integration, determinism, no-live-provider, workflow type coverage
+  - `tests/test_sample_artifacts.py` — Updated expected category set to include osworld
+  - `artifacts/evaluation/sample-research-evidence/` — Regenerated with 64 scenarios (was 58)
+- **Review gates passed:**
+  - Research-methods: 6 scenarios covering 5 OSWorld task types with deterministic state machines; thesis-defensible
+  - Spec-compliance: all 7 acceptance criteria met
+  - Code-quality: frozen dataclasses, pure functions, follows existing scenario module patterns exactly
+  - Artifact-auditor: no live calls, no network imports, no secrets, action sequences stored separately from context, deterministic outputs
+- **Learnings for future iterations:**
+  - State-machine workflows use (from_state, action_id) tuples as transition map keys for O(1) lookup
+  - Leakage boundary for workflow scenarios: `_fixture_to_context()` shows available_actions (intentional: what agent *can* do) but excludes expected_action_sequence and completion_check (what agent *should* do)
+  - `check_valid_transitions()` validates referential integrity of state machines — all transitions must reference existing states
+  - OSWorld scenarios use tuple[UIState, ...] for states and tuple[StateTransition, ...] for transitions to keep fixtures frozen/hashable
 ---

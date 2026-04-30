@@ -41,6 +41,7 @@ from benchmarks.scenarios_memory_quality import build_memory_quality_inputs
 from benchmarks.scenarios_swe_tasks import build_swe_task_inputs
 from benchmarks.scenarios_terminal_bench_lite import build_terminal_bench_inputs
 from benchmarks.scenarios_browsecomp_lite import build_browsecomp_inputs
+from benchmarks.scenarios_osworld_lite import build_osworld_inputs
 from benchmarks.scenarios_tool_agent import build_tool_agent_inputs
 from benchmarks.scenarios_robustness import (
     RobustnessCase,
@@ -89,6 +90,7 @@ def collect_inputs(
             ScenarioCategory.SWE_TASK,
             ScenarioCategory.TERMINAL_BENCH,
             ScenarioCategory.BROWSECOMP,
+            ScenarioCategory.OSWORLD,
         }
     else:
         all_categories = categories
@@ -151,6 +153,12 @@ def collect_inputs(
 
     if ScenarioCategory.BROWSECOMP in all_categories:
         for inp in build_browsecomp_inputs(run_id):
+            if inp.scenario.scenario_id not in seen_ids:
+                inputs.append(inp)
+                seen_ids.add(inp.scenario.scenario_id)
+
+    if ScenarioCategory.OSWORLD in all_categories:
+        for inp in build_osworld_inputs(run_id):
             if inp.scenario.scenario_id not in seen_ids:
                 inputs.append(inp)
                 seen_ids.add(inp.scenario.scenario_id)

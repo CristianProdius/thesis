@@ -45,6 +45,7 @@ class ScenarioCategory(str, Enum):
     SWE_TASK = "swe_task"
     TERMINAL_BENCH = "terminal_bench"
     BROWSECOMP = "browsecomp"
+    OSWORLD = "osworld"
     HUMAN_REVIEW = "human_review"
 
 

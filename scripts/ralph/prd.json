@@ -84,8 +84,8 @@
         "Commit locally with message `feat: RH-003 - Add Terminal-Bench lite adapter`."
       ],
       "priority": 3,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Implemented 2026-04-30. scenarios_terminal_bench_lite.py (6 scenarios: command sequencing, file inspection, patch reasoning, log diagnosis, test selection, multi-step file ops), eval_runner integration, 60 tests."
     },
     {
       "id": "RH-004",
@@ -102,8 +102,8 @@
         "Commit locally with message `feat: RH-004 - Add BrowseComp lite retrieval benchmark`."
       ],
       "priority": 4,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Implemented 2026-04-30. scenarios_browsecomp_lite.py (6 scenarios: multi-hop retrieval, disambiguation, temporal, evidence-chain, distractor resistance, conflicting sources), leakage guards, eval_runner integration, 62 tests."
     },
     {
       "id": "RH-005",
@@ -119,8 +119,8 @@
         "Commit locally with message `feat: RH-005 - Add OSWorld lite workflow benchmark`."
       ],
       "priority": 5,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Implemented 2026-04-30. scenarios_osworld_lite.py (6 scenarios: form filling, settings change, multi-step navigation, recovery from invalid, task completion, multi-app workflow), state-machine simulation, eval_runner integration, 63 tests."
     },
     {
       "id": "RH-006",
