@@ -1,5 +1,5 @@
 .PHONY: help setup test test-verbose lint compile eval-offline sample-evidence \
-       verify-research api bench-all paper-short paper-long thesis clean
+       report verify-research api bench-all paper-short paper-long thesis clean
 
 VENV := .venv/bin
 PYTHON := $(VENV)/python
@@ -16,7 +16,8 @@ help:
 	@echo "  make compile          - Byte-compile all Python sources"
 	@echo "  make eval-offline     - Run offline evaluation runner"
 	@echo "  make sample-evidence  - Generate sample research evidence artifacts"
-	@echo "  make verify-research  - Run full offline verification (test+lint+compile+eval+evidence)"
+	@echo "  make report           - Generate thesis-ready research report"
+	@echo "  make verify-research  - Run full offline verification (test+lint+compile+eval+evidence+report)"
 	@echo ""
 	@echo "Application:"
 	@echo "  make api              - Run main FastAPI service (reload, :8000)"
@@ -52,7 +53,10 @@ eval-offline:
 sample-evidence:
 	$(PYTHON) scripts/generate_sample_evidence.py
 
-verify-research: test lint compile eval-offline sample-evidence
+report: sample-evidence
+	$(PYTHON) scripts/generate_research_report.py
+
+verify-research: test lint compile eval-offline sample-evidence report
 	@echo ""
 	@echo "=== All offline verification checks passed ==="
 

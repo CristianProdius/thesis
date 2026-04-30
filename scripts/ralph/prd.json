@@ -172,8 +172,8 @@
         "Commit locally with message `feat: RH-008 - Add research report generator`."
       ],
       "priority": 8,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Implemented 2026-04-30. generate_research_report.py (Markdown report, CSV/MD/LaTeX tables, SVG charts for categories/failures/ablation, appendix, reproducibility metadata with content hashing), Makefile report target, docs update with citation guidance, 48 tests."
     }
   ]
 }

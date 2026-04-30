@@ -7,6 +7,9 @@ Started: 2026-04-30
 - New external-benchmark-inspired adapters must be local and deterministic; do not import or clone heavyweight external benchmark repos.
 - Gold answers and fixture secrets must not leak into prompt-visible fields unless the scenario explicitly tests redaction with sentinel values.
 - Report artifacts should be deterministic and generated from committed sample evidence.
+- `make report` depends on `sample-evidence`; `make verify-research` now includes the report target.
+- Research report SVG charts use `_svg_bar_chart()` helper with a thesis-friendly colour palette; no external deps.
+- Review packet `rubric_definition` is a list of dicts (not a dict of dicts); access via `[f.get("name") for f in rubric]`.
 - Statistics module uses only `math` and `statistics` stdlib; no NumPy/SciPy needed.
 - Table export supports CSV, Markdown, and LaTeX via `benchmarks.report_tables.export_all_tables()`.
 - CLI: `--tables` generates tables alongside eval artifacts; `--tables-from RESULTS_JSON` generates from existing artifacts.
@@ -171,4 +174,25 @@ Started: 2026-04-30
   - Tool call spans are extracted by scanning trace steps for "tool" + ("call"|"execute"|"invoke") keywords
   - The trace viewer is fully static — no server needed, loads traces.json via browser FileReader API
   - Cost estimates use placeholder rates ($0.01/1K input, $0.03/1K output) — flag via `pricing_note: placeholder_rates` attribute
+---
+
+## 2026-04-30 - RH-008
+- Implemented research report generator and final hardening
+- Files changed:
+  - `scripts/generate_research_report.py` — Full report generator: reads sample evidence, writes Markdown report, CSV/MD/LaTeX tables (via export_all_tables), SVG bar charts (category pass rates, failure taxonomy, ablation comparison), appendix with scenario listing and trace summary, reproducibility metadata with content hashing, CLI with --evidence-dir and --output-dir
+  - `tests/test_research_report.py` — 48 tests: SVG helpers (bar chart, empty, escaping, determinism), data extraction (failure taxonomy, reproducibility metadata, reviewer summary, trace summary), chart generators (category, failure, ablation), Markdown report (structure, tables, determinism), appendix (structure, with/without traces), full pipeline (all artifacts, tables, metadata, SVG validity, missing evidence, deterministic hash), offline guarantees (no network imports, offline mode only), secrets check (report.md, metadata.json), CLI (success, missing evidence)
+  - `Makefile` — Added `report` target (depends on sample-evidence), added to verify-research chain, updated help
+  - `docs/reproducibility.md` — Added report section, artifact layout, citation guidance, custom path usage
+  - `scripts/ralph/prd.json` — Set RH-008 passes: true
+  - `artifacts/evaluation/sample-research-evidence/` — Regenerated sample evidence
+- **Review gates passed:**
+  - Research-methods: Produces thesis-ready tables (Wilson CI, Cohen's d), SVG charts, reproducibility metadata with content hashing; all deterministic
+  - Spec-compliance: all 8 acceptance criteria met
+  - Code-quality: pure functions, stdlib-only SVG generation, follows existing patterns
+  - Artifact-auditor: no network imports, no live calls, no secrets in output, deterministic content hash, fully offline
+- **Learnings for future iterations:**
+  - Review packet rubric_definition is a list of field dicts, not a dict with a "fields" key — check actual data structure before assuming
+  - SVG bar charts are simple enough to generate from string templates; no external charting library needed
+  - Content hashing (SHA-256 of sorted JSON) provides deterministic report identity for thesis citation
+  - The `export_all_tables()` function from report_tables.py handles all table formats in one call
 ---

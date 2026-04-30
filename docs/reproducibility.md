@@ -31,6 +31,7 @@ make verify-research
 | `compile`        | Byte-compile all Python sources                     |
 | `eval-offline`   | Offline evaluation runner (all scenario categories) |
 | `sample-evidence`| Generate sample research evidence artifacts         |
+| `report`         | Generate thesis-ready research report bundle        |
 
 ## Quick Start (Docker)
 
@@ -77,6 +78,7 @@ make lint             # Run ruff linter
 make compile          # Byte-compile sources
 make eval-offline     # Offline evaluation runner
 make sample-evidence  # Generate sample evidence artifacts
+make report           # Generate thesis-ready research report
 make verify-research  # Full offline verification pipeline
 ```
 
@@ -101,5 +103,50 @@ artifacts/
       review-packet.json     # Sample reviewer packet
 ```
 
+- **Report**: `artifacts/research-report/` with Markdown report, CSV/LaTeX tables,
+  SVG charts, appendix, and reproducibility metadata.
+
 All artifacts are deterministic: running the same commands from a clean clone
 produces byte-identical outputs (modulo timestamps in run metadata).
+
+## Research Report
+
+The research report generator (`make report`) reads sample evidence artifacts and
+produces a thesis-ready bundle:
+
+```
+artifacts/research-report/
+  report.md               # Full Markdown report with all sections
+  appendix.md             # Scenario listing, category distribution, trace details
+  metadata.json           # Reproducibility metadata and content hash
+  tables/                 # CSV, Markdown, LaTeX tables
+    summary.{csv,md,tex}
+    categories.{csv,md,tex}
+    scenarios.{csv,md,tex}
+    ablation.{csv,md,tex}
+    statistics.{csv,md,tex}
+    statistical_report.json
+  charts/                 # SVG charts (no external dependencies)
+    category_pass_rates.svg
+    failure_taxonomy.svg
+    ablation_comparison.svg
+```
+
+Custom paths are supported:
+
+```bash
+.venv/bin/python scripts/generate_research_report.py \
+  --evidence-dir path/to/evidence \
+  --output-dir path/to/output
+```
+
+## Citing This Work
+
+When referencing the evaluation framework or results in the thesis:
+
+- **Framework**: cite the implementation repository with the Git SHA from `metadata.json`.
+- **Results**: reference the specific `run_id` and `content_hash` from the report metadata.
+- **Tables**: LaTeX tables in `artifacts/research-report/tables/*.tex` can be included
+  directly via `\input{}` in the thesis document.
+- **Charts**: SVG charts can be converted to PDF for LaTeX inclusion using standard tools
+  (e.g., Inkscape, `rsvg-convert`).
