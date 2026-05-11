@@ -31,6 +31,7 @@ class FoldingState:
     session_count: int = 0
     total_original_tokens: int = 0
     current_tokens: int = 0
+    last_fold_tokens: int = 0
     summaries: list[str] = field(default_factory=list)
     fold_events: list[dict] = field(default_factory=list)
 
@@ -103,10 +104,14 @@ class ContextFoldingEngine:
         )
 
         threshold_tokens = int(self.config.max_tokens * self.config.fold_threshold)
-        return (
-            tokens > threshold_tokens
-            and self.state.session_count < self.config.max_sessions
-        )
+        if tokens <= threshold_tokens:
+            return False
+        if self.state.session_count >= self.config.max_sessions:
+            return False
+        if self.state.session_count == 0:
+            return True
+
+        return tokens > self.state.last_fold_tokens + threshold_tokens
 
     async def fold(self, messages: list[dict]) -> list[dict]:
         """
@@ -138,6 +143,7 @@ class ContextFoldingEngine:
         # Store summary
         self.state.summaries.append(summary)
         self.state.session_count += 1
+        self.state.last_fold_tokens = pre_fold_tokens
 
         # Track fold event
         self.state.fold_events.append({
