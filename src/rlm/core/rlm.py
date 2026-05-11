@@ -38,6 +38,17 @@ from src.folding.context_folder import ContextFoldingEngine, FoldingConfig
 from src.folding.prompts import get_summary_prompt
 
 
+COMPACT_FOLDING_SUMMARY_PROMPT = """Summarize the conversation so a continuation session can answer the original query.
+
+Preserve:
+- the original user query or objective
+- facts, identifiers, values, and constraints needed for the answer
+- any retrieved memory and whether it is newer or more specific than context
+- completed REPL observations and the next useful step
+
+Be concise. Put only the summary inside <summary></summary> tags."""
+
+
 class RLM:
     """
     Recursive Language Model class with Context Folding support.
@@ -190,7 +201,7 @@ class RLM:
 
     async def _create_summary(self, messages: list[dict], lm_handler: LMHandler) -> str:
         """Use LLM to summarize the conversation history."""
-        summary_prompt = get_summary_prompt(self.fold_config.workflow)
+        summary_prompt = self._get_summary_prompt()
         prompt = messages + [{"role": "user", "content": summary_prompt}]
         response = lm_handler.completion(prompt)
 
@@ -212,12 +223,18 @@ class RLM:
 
     def _create_summary_sync(self, messages: list[dict], lm_handler: LMHandler) -> str:
         """Synchronous version of summary creation."""
-        summary_prompt = get_summary_prompt(self.fold_config.workflow)
+        summary_prompt = self._get_summary_prompt()
         prompt = messages + [{"role": "user", "content": summary_prompt}]
         response = lm_handler.completion(prompt)
 
         matches = re.findall(r'<summary>(.*?)</summary>', response, re.DOTALL)
         return matches[-1].strip() if matches else response
+
+    def _get_summary_prompt(self) -> str:
+        """Return a folding summary prompt sized for live model windows."""
+        if self.fold_config.workflow == "general":
+            return COMPACT_FOLDING_SUMMARY_PROMPT
+        return get_summary_prompt(self.fold_config.workflow)
 
     def completion(
         self, prompt: str | dict[str, Any], root_prompt: str | None = None
