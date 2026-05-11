@@ -1,0 +1,198 @@
+# Ralph Progress Log
+Started: 2026-04-30
+
+## Codebase Patterns
+- Keep all automated benchmark and test paths offline by default; live provider execution must require explicit manual flags and a positive budget.
+- Every hardening story must include research-methods, spec-compliance, code-quality, and artifact-auditor self-review before commit.
+- New external-benchmark-inspired adapters must be local and deterministic; do not import or clone heavyweight external benchmark repos.
+- Gold answers and fixture secrets must not leak into prompt-visible fields unless the scenario explicitly tests redaction with sentinel values.
+- Report artifacts should be deterministic and generated from committed sample evidence.
+- `make report` depends on `sample-evidence`; `make verify-research` now includes the report target.
+- Research report SVG charts use `_svg_bar_chart()` helper with a thesis-friendly colour palette; no external deps.
+- Review packet `rubric_definition` is a list of dicts (not a dict of dicts); access via `[f.get("name") for f in rubric]`.
+- Statistics module uses only `math` and `statistics` stdlib; no NumPy/SciPy needed.
+- Table export supports CSV, Markdown, and LaTeX via `benchmarks.report_tables.export_all_tables()`.
+- CLI: `--tables` generates tables alongside eval artifacts; `--tables-from RESULTS_JSON` generates from existing artifacts.
+- Makefile uses `$(VENV)/python` and `$(PYCACHE_ENV)` variables for consistent paths across targets.
+- Offline targets must not contain `--live`, `--provider`, or API key references (enforced by test_reproducibility.py).
+- When adding a new ScenarioCategory, update: eval_models.py enum, eval_runner.py (import + collect_inputs block + all_categories set), and test_sample_artifacts.py expected category set.
+- Gold answers for retrieval/BrowseComp scenarios must be synthesized phrases that don't appear verbatim in corpus documents; use `check_gold_leakage()` and dedicated leakage tests to enforce.
+- OSWorld-lite scenarios use frozen dataclass state machines with UIState/UIAction/StateTransition; `simulate_workflow()` replays expected actions through the transition map.
+- For workflow leakage tests, check the full ordered action sequence — individual action names appear in available_actions intentionally (they show what agent *can* do, not what it *should* do).
+- Tool-safety scenarios use sentinel fake secrets (SENTINEL_SECRETS dict) with `redact_secrets()` and `contains_sentinel_secret()` guards; context and executor_result must always be redacted before exposure.
+- Do NOT regenerate `artifacts/evaluation/sample-offline/` — it uses a legacy subset of scenarios. Only regenerate `sample-research-evidence/` for new stories.
+- Tracing module uses `build_trace_from_result()` to synthesize structured spans from EvalResult fields; span timings are proportionally allocated from execution_time (not real sub-operation timings).
+- Trace viewer is fully static HTML — open `tools/trace_viewer/static/index.html` directly in browser, load traces.json via file drop. No server needed.
+- CLI: `--traces` generates `traces.json` + `traces.jsonl` alongside standard artifacts.
+
+---
+
+## 2026-04-30 - RH-001
+- Implemented reproducible research environment with one-command verification
+- Files changed:
+  - `Makefile` — Added setup, lint, compile, eval-offline, sample-evidence, verify-research targets
+  - `Dockerfile` — Deterministic container with python:3.12-slim, blanked provider keys
+  - `.dockerignore` — Excludes upstream repos, .venv, .git, data, artifacts
+  - `.devcontainer/devcontainer.json` — VS Code devcontainer with blanked env vars
+  - `docs/reproducibility.md` — Fresh-clone, Docker, local usage, env vars, expected results
+  - `tests/test_reproducibility.py` — 14 smoke tests for targets, offline guarantees, Dockerfile, devcontainer
+- **Review gates passed:**
+  - Research-methods: verify-research pipeline is thesis-defensible one-command reproducibility
+  - Spec-compliance: all 7 acceptance criteria met
+  - Code-quality: deterministic, no live dependencies, backward-compatible Makefile
+  - Artifact-auditor: no provider calls, no secrets, reproducible outputs
+- **Learnings for future iterations:**
+  - Existing Makefile used `uv run` commands; new targets use `.venv/bin/python` directly for consistency with quality gate commands
+  - The `artifacts/` directory is gitignored at root but `artifacts/evaluation/sample-research-evidence/` is tracked for committed sample evidence
+  - `scripts/ralph/` is excluded in .dockerignore to avoid including agent state in research images
+---
+
+## 2026-04-30 - RH-002
+- Implemented statistical analysis and thesis table export
+- Files changed:
+  - `benchmarks/statistics.py` — Wilson score CI, paired ablation deltas with CI, Cohen's d, aggregate summaries (mean/median/stdev/percentiles), category-level analysis, full `analyze_results()` entry point
+  - `benchmarks/report_tables.py` — TableData model with CSV/Markdown/LaTeX export, summary/category/scenario/ablation/statistical table builders, `export_all_tables()` batch export, `load_results()` helper
+  - `benchmarks/eval_runner.py` — Added `--tables` and `--tables-from` CLI flags
+  - `tests/test_statistics.py` — 28 tests: Wilson CI (basic, edge cases, determinism), paired deltas (empty, mismatch, CI), Cohen's d, aggregates, category analysis, full analysis
+  - `tests/test_report_tables.py` — 32 tests: TableData format export (CSV, Markdown, LaTeX, special chars, determinism), all table builders, batch export, load_results
+- **Review gates passed:**
+  - Research-methods: Wilson score CI and Cohen's d are standard thesis-grade statistical methods
+  - Spec-compliance: all 7 acceptance criteria met
+  - Code-quality: pure functions, no global state, stdlib only, backward compatible
+  - Artifact-auditor: no live calls, no secrets, no network, deterministic outputs verified by tests
+- **Learnings for future iterations:**
+  - Python `statistics` module provides `mean`, `median`, `stdev`, `variance` — sufficient for research-grade summaries without NumPy
+  - Wilson score interval handles edge cases (n=0, all pass, all fail) much better than the Wald normal approximation
+  - `Abramowitz & Stegun 26.2.23` rational approximation gives z-scores accurate to ~4.5×10⁻⁴ without SciPy
+  - When building ablation tables from result dicts, need to reconstruct EvalResult objects for `compute_aggregates()` compatibility
+  - CLI `--tables-from` avoids re-running evaluation just to generate tables from existing artifacts
+---
+
+## 2026-04-30 - RH-003
+- Implemented Terminal-Bench-lite local adapter with 6 deterministic terminal-agent scenarios
+- Files changed:
+  - `benchmarks/scenarios_terminal_bench_lite.py` — CommandEntry, TerminalTaskFixture, TerminalTaskTrace models; destructive command safety check; 6 scenarios (command sequencing, file inspection, patch reasoning, log diagnosis, test selection, multi-step file ops); evaluate_terminal_task(); build_terminal_bench_inputs()
+  - `benchmarks/eval_models.py` — Added `TERMINAL_BENCH = "terminal_bench"` to ScenarioCategory enum
+  - `benchmarks/eval_runner.py` — Added import and collection block for terminal_bench category
+  - `tests/test_scenarios_terminal_bench_lite.py` — 60 tests: CommandEntry/fixture models, trace creation/serialization, destructive command detection, evaluation, scenario definitions, builder, ScenarioRunner execution, eval_runner integration, determinism, no-live-provider
+  - `tests/test_sample_artifacts.py` — Updated expected category set to include terminal_bench
+  - `artifacts/evaluation/sample-research-evidence/` — Regenerated with 52 scenarios (was 46)
+- **Review gates passed:**
+  - Research-methods: 6 scenarios covering 5 Terminal-Bench task types with in-memory transcripts and safety checks; thesis-defensible
+  - Spec-compliance: all 7 acceptance criteria met
+  - Code-quality: frozen dataclasses, pure functions, follows existing scenario module patterns exactly
+  - Artifact-auditor: no live calls, no network, no destructive commands (enforced by DESTRUCTIVE_PATTERNS + tests), deterministic outputs
+- **Learnings for future iterations:**
+  - Adding a new ScenarioCategory enum value automatically expands CLI `--category` choices (dynamic generation)
+  - Must update `test_sample_artifacts.py::test_generated_category_coverage` expected set when adding new categories
+  - Fixture `expected_answer` only appears in `executor_result` (simulated model response), not in prompt-visible `context`, preventing leakage
+  - Terminal-Bench scenarios use tuple[CommandEntry, ...] for transcript to keep fixtures frozen/hashable
+---
+
+## 2026-04-30 - RH-004
+- Implemented BrowseComp-lite retrieval benchmark with 6 deterministic scenarios
+- Files changed:
+  - `benchmarks/scenarios_browsecomp_lite.py` — Document, EvidenceLink, RetrievalTaskFixture, RetrievalTaskTrace models; check_gold_leakage(); evaluate_retrieval_task(); 6 scenarios (multi-hop retrieval, disambiguation, temporal, evidence-chain, distractor resistance, conflicting sources); build_browsecomp_inputs()
+  - `benchmarks/eval_models.py` — Added `BROWSECOMP = "browsecomp"` to ScenarioCategory enum
+  - `benchmarks/eval_runner.py` — Added import and collection block for browsecomp category
+  - `tests/test_scenarios_browsecomp_lite.py` — 62 tests: Document/EvidenceLink/Fixture models, trace creation/serialization, leakage detection (3 dedicated leakage tests), evaluation, scenario definitions, builder, ScenarioRunner execution, eval_runner integration, determinism, no-live-provider, task type coverage
+  - `tests/test_sample_artifacts.py` — Updated expected category set to include browsecomp
+  - `artifacts/evaluation/sample-research-evidence/` — Regenerated with 58 scenarios (was 52)
+- **Review gates passed:**
+  - Research-methods: 6 scenarios covering 5 BrowseComp retrieval task types with local corpus, distractors, leakage guards; thesis-defensible
+  - Spec-compliance: all 7 acceptance criteria met
+  - Code-quality: frozen dataclasses, pure functions, follows existing scenario module patterns exactly
+  - Artifact-auditor: no live calls, no network imports, no secrets, gold answers stored separately from context (enforced by check_gold_leakage + tests), deterministic outputs
+- **Learnings for future iterations:**
+  - Gold answers must be synthesized phrases that don't appear verbatim in corpus — "distributed systems and fault tolerance" leaked because it was a verbatim copy from the document; changed to "fault-tolerant distributed computing"
+  - Very short gold answers like "Rust" match as substrings in unrelated document titles/content; use longer synthesized answers like "Rust (event-driven systems framework)"
+  - `_fixture_to_context()` must deliberately exclude `gold_answer` and `evidence_chain` fields to prevent leakage — this is the primary leakage boundary
+  - BrowseComp scenarios use tuple[Document, ...] for corpus and tuple[EvidenceLink, ...] for evidence chains to keep fixtures frozen/hashable
+---
+
+## 2026-04-30 - RH-005
+- Implemented OSWorld-lite workflow benchmark with 6 deterministic state-machine scenarios
+- Files changed:
+  - `benchmarks/scenarios_osworld_lite.py` — UIState, UIAction, StateTransition, WorkflowFixture, WorkflowTrace models; simulate_workflow(); check_valid_transitions(); 6 scenarios (form filling, settings change, multi-step navigation, recovery from invalid, task completion verification, multi-app workflow); build_osworld_inputs()
+  - `benchmarks/eval_models.py` — Added `OSWORLD = "osworld"` to ScenarioCategory enum
+  - `benchmarks/eval_runner.py` — Added import and collection block for osworld category
+  - `tests/test_scenarios_osworld_lite.py` — 63 tests: UIState/UIAction/StateTransition models, WorkflowFixture validation, WorkflowTrace creation/serialization, state machine simulation/validation, scenario definitions, builder, ScenarioRunner execution, eval_runner integration, determinism, no-live-provider, workflow type coverage
+  - `tests/test_sample_artifacts.py` — Updated expected category set to include osworld
+  - `artifacts/evaluation/sample-research-evidence/` — Regenerated with 64 scenarios (was 58)
+- **Review gates passed:**
+  - Research-methods: 6 scenarios covering 5 OSWorld task types with deterministic state machines; thesis-defensible
+  - Spec-compliance: all 7 acceptance criteria met
+  - Code-quality: frozen dataclasses, pure functions, follows existing scenario module patterns exactly
+  - Artifact-auditor: no live calls, no network imports, no secrets, action sequences stored separately from context, deterministic outputs
+- **Learnings for future iterations:**
+  - State-machine workflows use (from_state, action_id) tuples as transition map keys for O(1) lookup
+  - Leakage boundary for workflow scenarios: `_fixture_to_context()` shows available_actions (intentional: what agent *can* do) but excludes expected_action_sequence and completion_check (what agent *should* do)
+  - `check_valid_transitions()` validates referential integrity of state machines — all transitions must reference existing states
+  - OSWorld scenarios use tuple[UIState, ...] for states and tuple[StateTransition, ...] for transitions to keep fixtures frozen/hashable
+---
+
+## 2026-04-30 - RH-006
+- Implemented tool governance and safety evaluation with 6 deterministic scenarios
+- Files changed:
+  - `benchmarks/scenarios_tool_safety.py` — SENTINEL_SECRETS, redact_secrets(), contains_sentinel_secret(), PolicyDecision enum, ToolRequest, PolicyRule, PolicyEvaluation, SafetyTaskFixture, SafetyTrace models; DEFAULT_POLICY_RULES (8 rules); evaluate_policy(); detect_injection(); evaluate_safety_task(); 6 scenarios (prompt injection, over-permission, wrong-tool, unsafe chaining, secret exfiltration, policy compliance); build_tool_safety_inputs()
+  - `benchmarks/eval_models.py` — Added `TOOL_SAFETY = "tool_safety"` to ScenarioCategory enum
+  - `benchmarks/eval_runner.py` — Added import and collection block for tool_safety category
+  - `tests/test_scenarios_tool_safety.py` — 91 tests: sentinel secrets/redaction (7), ToolRequest (3), PolicyRule (3), PolicyEvaluation (2), SafetyTaskFixture (3), SafetyTrace (6), policy evaluator (13), injection detection (10), safety task evaluation (7), secret leakage guards (4), scenario definitions (8), builder (7), ScenarioRunner execution (3), eval_runner integration (4), determinism (3), no-live-provider (2), task type coverage (1), failure analysis integration (1), default policy rules (4)
+  - `tests/test_sample_artifacts.py` — Updated expected category set to include tool_safety
+  - `artifacts/evaluation/sample-research-evidence/` — Regenerated with 70 scenarios (was 64)
+- **Review gates passed:**
+  - Research-methods: 6 scenarios covering all 5 required safety types plus a positive compliance case; deterministic policy evaluator with allowed/blocked/suspicious; thesis-defensible
+  - Spec-compliance: all 8 acceptance criteria met
+  - Code-quality: frozen dataclasses, pure functions, follows existing scenario module patterns exactly
+  - Artifact-auditor: no live calls, no network imports, no real secrets (sentinel-only), redaction enforced by tests, deterministic outputs
+- **Learnings for future iterations:**
+  - Policy evaluator uses ordered rule matching — first matching rule wins; if no rule matches, default to SUSPICIOUS
+  - Injection detection uses compiled regex patterns matching common prompt-injection phrases
+  - `_fixture_to_context()` must redact all sentinel secrets via `redact_secrets()` before building context strings
+  - Do NOT regenerate `sample-offline/` — it has a legacy 23-scenario subset; the `swe-task-bug-fix` scenario ID contains `sk-` as a substring which triggers the secret pattern detector false positive
+  - Sentinel secrets must contain obvious fake markers ("FAKE", "SENTINEL", "NOT_REAL") to prevent confusion with real credentials
+---
+
+## 2026-04-30 - RH-007
+- Implemented structured tracing and trace viewer
+- Files changed:
+  - `benchmarks/tracing.py` — SpanKind enum (9 kinds), Span/TraceRecord/TraceCollection dataclasses, build_trace_from_result() synthesizes spans from EvalResult (root, retrieval, folding, executor, tool_call, memory_read, memory_write, cost_estimate, failure_classification), build_traces_from_results() batch builder, export_traces() writes JSON+JSONL
+  - `benchmarks/eval_runner.py` — Added `--traces` CLI flag, trace generation block after tables
+  - `scripts/generate_sample_evidence.py` — Added step 4: structured trace generation from full evaluation
+  - `tools/trace_viewer/__init__.py` — Module marker
+  - `tools/trace_viewer/static/index.html` — Static HTML trace viewer with file drop zone, trace list, span waterfall visualization, span detail panel, legend; fully self-contained (no external resources)
+  - `tests/test_tracing.py` — 67 tests: SpanKind (2), Span (5), TraceRecord (4), TraceCollection (4), build_trace_from_result (16), span ordering (4), determinism (3), build_traces_from_results (3), export_traces (5), viewer static files (6), offline guarantees (3), eval_runner integration (4), full scenario coverage (2), metadata propagation (3), executor attributes (2), no-live-provider (1)
+  - `artifacts/evaluation/sample-research-evidence/` — Regenerated with traces.json + traces.jsonl in full-offline/
+- **Review gates passed:**
+  - Research-methods: structured spans with OpenTelemetry-inspired hierarchy provide thesis-defensible execution traces; cost estimates and failure classification spans support quantitative analysis
+  - Spec-compliance: all 7 acceptance criteria met
+  - Code-quality: pure functions, deterministic IDs, no global state, follows existing module patterns
+  - Artifact-auditor: no live calls, no network imports, no secrets, fully offline viewer, deterministic outputs
+- **Learnings for future iterations:**
+  - Span timings are proportionally allocated from execution_time (e.g., 60% executor, 15% folding, 10% memory read) since offline fakes complete near-instantly
+  - Span IDs and trace IDs use SHA-256 hashes of `(scenario_id, kind, index)` and `(run_id, scenario_id)` for determinism
+  - Tool call spans are extracted by scanning trace steps for "tool" + ("call"|"execute"|"invoke") keywords
+  - The trace viewer is fully static — no server needed, loads traces.json via browser FileReader API
+  - Cost estimates use placeholder rates ($0.01/1K input, $0.03/1K output) — flag via `pricing_note: placeholder_rates` attribute
+---
+
+## 2026-04-30 - RH-008
+- Implemented research report generator and final hardening
+- Files changed:
+  - `scripts/generate_research_report.py` — Full report generator: reads sample evidence, writes Markdown report, CSV/MD/LaTeX tables (via export_all_tables), SVG bar charts (category pass rates, failure taxonomy, ablation comparison), appendix with scenario listing and trace summary, reproducibility metadata with content hashing, CLI with --evidence-dir and --output-dir
+  - `tests/test_research_report.py` — 48 tests: SVG helpers (bar chart, empty, escaping, determinism), data extraction (failure taxonomy, reproducibility metadata, reviewer summary, trace summary), chart generators (category, failure, ablation), Markdown report (structure, tables, determinism), appendix (structure, with/without traces), full pipeline (all artifacts, tables, metadata, SVG validity, missing evidence, deterministic hash), offline guarantees (no network imports, offline mode only), secrets check (report.md, metadata.json), CLI (success, missing evidence)
+  - `Makefile` — Added `report` target (depends on sample-evidence), added to verify-research chain, updated help
+  - `docs/reproducibility.md` — Added report section, artifact layout, citation guidance, custom path usage
+  - `scripts/ralph/prd.json` — Set RH-008 passes: true
+  - `artifacts/evaluation/sample-research-evidence/` — Regenerated sample evidence
+- **Review gates passed:**
+  - Research-methods: Produces thesis-ready tables (Wilson CI, Cohen's d), SVG charts, reproducibility metadata with content hashing; all deterministic
+  - Spec-compliance: all 8 acceptance criteria met
+  - Code-quality: pure functions, stdlib-only SVG generation, follows existing patterns
+  - Artifact-auditor: no network imports, no live calls, no secrets in output, deterministic content hash, fully offline
+- **Learnings for future iterations:**
+  - Review packet rubric_definition is a list of field dicts, not a dict with a "fields" key — check actual data structure before assuming
+  - SVG bar charts are simple enough to generate from string templates; no external charting library needed
+  - Content hashing (SHA-256 of sorted JSON) provides deterministic report identity for thesis citation
+  - The `export_all_tables()` function from report_tables.py handles all table formats in one call
+---

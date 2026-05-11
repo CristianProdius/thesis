@@ -1,0 +1,21 @@
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Local runtime state
+.env
+data/
+benchmarks/results/
+scripts/ralph/.last-branch
+scripts/ralph/*.log
+scripts/ralph/archive/
+
+# Reference upstream repos retained outside the canonical implementation surface
+fold-agent/
+mem0/
+ralph-orchestrator/
+rlm-core/

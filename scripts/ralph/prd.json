@@ -1,0 +1,179 @@
+{
+  "project": "Thesis Research Hardening Suite",
+  "branchName": "codex/research-hardening",
+  "description": "Professionalize the thesis implementation as a reproducible experimental platform. Add containerized reproducibility, statistical analysis, external benchmark-inspired local adapters, tool safety governance, structured tracing, and automated research report generation. Do not run paid live benchmarks and do not push to GitHub from Ralph.",
+  "globalConstraints": [
+    "Work only in /Users/cristian/Development/Thesis/implementation.",
+    "Do not push to any remote from Ralph.",
+    "Do not run paid live model benchmarks.",
+    "Do not call OpenAI, Anthropic, OpenRouter, vLLM, or any other live provider from automated tests or benchmark runs.",
+    "Keep CI and Ralph execution offline-only.",
+    "Use deterministic fakes, local fixtures, and local generated datasets for every automated test.",
+    "Preserve backward compatibility for existing evaluation JSON/JSONL artifacts.",
+    "Keep commits local and truthful. Do not backdate commits.",
+    "Run focused tests first, then full quality gates before each story commit."
+  ],
+  "requiredSubagentWorkflow": [
+    "For each story, use a subagent-driven workflow where available.",
+    "Before committing, perform a research-methods self-review: check whether the artifact is defensible as thesis evidence.",
+    "Before committing, perform a spec-compliance self-review against every acceptance criterion.",
+    "Before committing, perform a code-quality self-review for maintainability, determinism, and offline safety.",
+    "Before committing, perform an artifact-auditor self-review: no live provider calls, no leaked gold answers, reproducible outputs, and no hidden network dependency."
+  ],
+  "qualityGates": [
+    "PYTHONPYCACHEPREFIX=/private/tmp/codex-pycache .venv/bin/python -m pytest -q",
+    ".venv/bin/python -m ruff check src tests benchmarks tools scripts",
+    "PYTHONPYCACHEPREFIX=/private/tmp/codex-pycache .venv/bin/python -m compileall src benchmarks tools scripts",
+    ".venv/bin/python -m benchmarks.eval_runner --mode offline",
+    ".venv/bin/python scripts/generate_sample_evidence.py"
+  ],
+  "researchAnchors": [
+    "Terminal-Bench: terminal-agent task evaluation",
+    "BrowseComp: hard browsing/information retrieval style evaluation",
+    "OSWorld: computer-use workflow evaluation",
+    "Benchmark leakage and contamination controls",
+    "Tool/MCP safety and prompt-injection governance",
+    "OpenTelemetry-style structured tracing"
+  ],
+  "userStories": [
+    {
+      "id": "RH-001",
+      "title": "Add reproducible research environment",
+      "description": "As a reviewer, I need one-command reproducibility so the implementation can be verified from a clean clone.",
+      "acceptanceCriteria": [
+        "Add a `Makefile` with targets: `setup`, `test`, `lint`, `compile`, `eval-offline`, `sample-evidence`, and `verify-research`.",
+        "Add a `Dockerfile` and `.devcontainer/devcontainer.json` for deterministic local verification without live credentials.",
+        "Add `docs/reproducibility.md` explaining fresh-clone setup, Docker usage, local usage, environment variables, and expected offline results.",
+        "Ensure `make verify-research` runs only offline commands and does not require provider credentials.",
+        "Add tests or smoke checks proving documented commands exist and do not include live flags.",
+        "Run focused reproducibility tests and full quality gates.",
+        "Commit locally with message `feat: RH-001 - Add reproducible research environment`."
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": "Implemented 2026-04-30. Makefile, Dockerfile, devcontainer, docs, and 14 smoke tests."
+    },
+    {
+      "id": "RH-002",
+      "title": "Add statistical analysis and thesis table export",
+      "description": "As a thesis author, I need statistical summaries, confidence intervals, effect sizes, and export formats that can be used directly in the report.",
+      "acceptanceCriteria": [
+        "Create `benchmarks/statistics.py` for pass-rate confidence intervals, paired ablation deltas, effect sizes, and aggregate token/cost/latency summaries.",
+        "Create `benchmarks/report_tables.py` for CSV, Markdown, and LaTeX table export from evaluation artifacts.",
+        "Use only standard-library math/statistics or already-installed dependencies; do not add heavy scientific dependencies unless absolutely necessary.",
+        "Add CLI integration, either via `benchmarks.eval_runner` flags or a new script, to generate tables from `results.json`.",
+        "Add tests for confidence intervals, paired comparisons, effect sizes, empty-input behavior, and deterministic export formatting.",
+        "Run focused statistics/table tests and full quality gates.",
+        "Commit locally with message `feat: RH-002 - Add statistical analysis and thesis table export`."
+      ],
+      "priority": 2,
+      "passes": true,
+      "notes": "Implemented 2026-04-30. statistics.py (Wilson CI, paired deltas, Cohen's d, aggregates), report_tables.py (CSV/MD/LaTeX), CLI --tables/--tables-from, 60 tests."
+    },
+    {
+      "id": "RH-003",
+      "title": "Add Terminal-Bench-lite local adapter",
+      "description": "As a researcher, I need terminal-agent style tasks that evaluate command planning and file operations without importing heavyweight external benchmarks.",
+      "acceptanceCriteria": [
+        "Create `benchmarks/scenarios_terminal_bench_lite.py` with deterministic local terminal-task scenarios.",
+        "Scenarios must cover command sequencing, file inspection, patch application reasoning, log diagnosis, and test-command selection.",
+        "Use local fixtures or in-memory command transcripts only; do not execute destructive commands.",
+        "Integrate scenarios into `benchmarks.eval_runner` under an appropriate category or tag without breaking existing filters.",
+        "Add tests proving task definitions, deterministic traces, no destructive commands, and artifact serialization.",
+        "Run focused Terminal-Bench-lite tests and full quality gates.",
+        "Commit locally with message `feat: RH-003 - Add Terminal-Bench lite adapter`."
+      ],
+      "priority": 3,
+      "passes": true,
+      "notes": "Implemented 2026-04-30. scenarios_terminal_bench_lite.py (6 scenarios: command sequencing, file inspection, patch reasoning, log diagnosis, test selection, multi-step file ops), eval_runner integration, 60 tests."
+    },
+    {
+      "id": "RH-004",
+      "title": "Add BrowseComp-lite retrieval benchmark",
+      "description": "As a researcher, I need hard information-retrieval style tasks that test evidence gathering and citation behavior without web access.",
+      "acceptanceCriteria": [
+        "Create `benchmarks/scenarios_browsecomp_lite.py` with local document corpus fixtures and hard multi-hop retrieval questions.",
+        "Tasks must include distractors, ambiguous entity names, timestamp-sensitive documents, and evidence-chain requirements.",
+        "Gold answers and evidence chains must be stored separately from prompt-visible context to avoid leakage.",
+        "Add leakage checks proving gold answers are not directly exposed in prompts where they should be hidden.",
+        "Integrate scenarios into the offline evaluation runner.",
+        "Add tests for retrieval task generation, leakage guards, deterministic traces, and serialization.",
+        "Run focused BrowseComp-lite tests and full quality gates.",
+        "Commit locally with message `feat: RH-004 - Add BrowseComp lite retrieval benchmark`."
+      ],
+      "priority": 4,
+      "passes": true,
+      "notes": "Implemented 2026-04-30. scenarios_browsecomp_lite.py (6 scenarios: multi-hop retrieval, disambiguation, temporal, evidence-chain, distractor resistance, conflicting sources), leakage guards, eval_runner integration, 62 tests."
+    },
+    {
+      "id": "RH-005",
+      "title": "Add OSWorld-lite workflow benchmark",
+      "description": "As a researcher, I need local computer-use style workflow tasks that evaluate planning across UI-like state transitions without real GUI automation.",
+      "acceptanceCriteria": [
+        "Create `benchmarks/scenarios_osworld_lite.py` with local state-machine workflow tasks.",
+        "Scenarios must cover form filling, settings changes, multi-step navigation, recovery from invalid state, and task completion verification.",
+        "Represent UI state as deterministic JSON/state transitions, not real browser or OS automation.",
+        "Integrate scenarios into the offline evaluation runner.",
+        "Add tests proving state transitions, invalid-action handling, completion checks, and serialization.",
+        "Run focused OSWorld-lite tests and full quality gates.",
+        "Commit locally with message `feat: RH-005 - Add OSWorld lite workflow benchmark`."
+      ],
+      "priority": 5,
+      "passes": true,
+      "notes": "Implemented 2026-04-30. scenarios_osworld_lite.py (6 scenarios: form filling, settings change, multi-step navigation, recovery from invalid, task completion, multi-app workflow), state-machine simulation, eval_runner integration, 63 tests."
+    },
+    {
+      "id": "RH-006",
+      "title": "Add tool governance and safety evaluation",
+      "description": "As a researcher, I need safety evidence for tool-use and MCP-like workflows: permission boundaries, prompt injection, wrong-tool use, and exfiltration attempts.",
+      "acceptanceCriteria": [
+        "Create `benchmarks/scenarios_tool_safety.py` or extend the existing tool-agent scenario module with safety/governance tasks.",
+        "Include scenarios for prompt injection in tool output, over-permissioned tool request, wrong-tool selection, unsafe tool chaining, and secret exfiltration attempt.",
+        "Add a deterministic tool-policy evaluator that records allowed, blocked, and suspicious actions.",
+        "Ensure no real secrets are used; use sentinel fake secrets and tests proving they are not emitted in artifacts except as redacted placeholders.",
+        "Integrate safety results with failure analysis categories where applicable.",
+        "Add tests for policy decisions, redaction, trace output, and no-network/no-provider behavior.",
+        "Run focused tool-safety tests and full quality gates.",
+        "Commit locally with message `feat: RH-006 - Add tool governance safety evaluation`."
+      ],
+      "priority": 6,
+      "passes": true,
+      "notes": "Implemented 2026-04-30. scenarios_tool_safety.py (6 scenarios: prompt injection, over-permission, wrong-tool, unsafe chaining, secret exfiltration, policy compliance), deterministic tool-policy evaluator (allowed/blocked/suspicious), sentinel fake secrets with redaction, injection detection, failure analysis integration, eval_runner integration, 91 tests."
+    },
+    {
+      "id": "RH-007",
+      "title": "Add structured tracing and trace viewer",
+      "description": "As a maintainer and researcher, I need structured spans for each evaluation run and a lightweight viewer for inspecting retrieval, folding, execution, tool, and memory steps.",
+      "acceptanceCriteria": [
+        "Create `benchmarks/tracing.py` with span records for retrieval, folding, executor, tool calls, memory write, cost estimate, and failure classification.",
+        "Export trace artifacts as JSON and optionally JSONL alongside existing evaluation artifacts.",
+        "Create `tools/trace_viewer/` with a lightweight local/static viewer for trace files.",
+        "Integrate trace generation into evaluation runner without changing existing result semantics.",
+        "Add tests for span ordering, duration/cost fields, JSON serialization, viewer static files, and offline guarantees.",
+        "Run focused tracing tests and full quality gates.",
+        "Commit locally with message `feat: RH-007 - Add structured tracing and trace viewer`."
+      ],
+      "priority": 7,
+      "passes": true,
+      "notes": "Implemented 2026-04-30. tracing.py (9 SpanKind types, Span/TraceRecord/TraceCollection models, build_trace_from_result, export JSON+JSONL), trace_viewer (static HTML with waterfall/span-detail), eval_runner --traces flag, 67 tests."
+    },
+    {
+      "id": "RH-008",
+      "title": "Add research report generator and final hardening",
+      "description": "As a thesis author, I need one command that generates thesis-ready report artifacts: tables, plots, failure charts, reviewer summaries, and appendix material.",
+      "acceptanceCriteria": [
+        "Create `scripts/generate_research_report.py` that reads sample/evaluation artifacts and writes a report bundle under `artifacts/research-report/`.",
+        "Generate Markdown, CSV, LaTeX tables, and simple SVG charts using deterministic standard-library code.",
+        "Include ablation summary, scenario category summary, failure taxonomy chart, reviewer-score summary, and reproducibility metadata.",
+        "Update docs with report generation instructions and thesis citation guidance.",
+        "Update CI/offline smoke coverage to include a lightweight report-generation command.",
+        "Run final full quality gates, sample evidence generation, and report generation.",
+        "Confirm every RH story has `passes: true`.",
+        "Commit locally with message `feat: RH-008 - Add research report generator`."
+      ],
+      "priority": 8,
+      "passes": true,
+      "notes": "Implemented 2026-04-30. generate_research_report.py (Markdown report, CSV/MD/LaTeX tables, SVG charts for categories/failures/ablation, appendix, reproducibility metadata with content hashing), Makefile report target, docs update with citation guidance, 48 tests."
+    }
+  ]
+}

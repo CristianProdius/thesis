@@ -1,0 +1,112 @@
+"""Tests for benchmarks.thesis2_eval."""
+
+from __future__ import annotations
+
+from benchmarks.eval_models import (
+    EvalMode,
+    EvalResult,
+    EvalRunSummary,
+    RunMetadata,
+    ScenarioCategory,
+    ScenarioDefinition,
+    TraceSummary,
+    UsageRecord,
+    Verdict,
+)
+from benchmarks.thesis2_eval import (
+    THESIS2_CORE_SCENARIO_IDS,
+    _collect_thesis2_inputs,
+    compute_thesis2_score,
+)
+
+
+def _make_result(
+    scenario_id: str,
+    category: ScenarioCategory,
+    verdict: Verdict = Verdict.PASS,
+    execution_time: float = 1.0,
+    tokens: int = 100,
+) -> EvalResult:
+    return EvalResult(
+        scenario=ScenarioDefinition(
+            scenario_id=scenario_id,
+            title=scenario_id,
+            category=category,
+        ),
+        run_id="test-run",
+        mode=EvalMode.OFFLINE,
+        verdict=verdict,
+        execution_time=execution_time,
+        usage=UsageRecord(
+            model_usage={
+                "fake-model": {
+                    "total_calls": 1,
+                    "total_input_tokens": tokens // 2,
+                    "total_output_tokens": tokens - tokens // 2,
+                }
+            }
+        ),
+        trace=TraceSummary(steps=["ok"]),
+    )
+
+
+def test_collect_thesis2_inputs_matches_core_ids() -> None:
+    inputs = _collect_thesis2_inputs("test-run")
+    ids = {item.scenario.scenario_id for item in inputs}
+    assert ids == set(THESIS2_CORE_SCENARIO_IDS)
+
+
+def test_collect_thesis2_inputs_unique() -> None:
+    inputs = _collect_thesis2_inputs("test-run")
+    ids = [item.scenario.scenario_id for item in inputs]
+    assert len(ids) == len(set(ids))
+
+
+def test_compute_thesis2_score_reports_all_metrics() -> None:
+    summary = EvalRunSummary(
+        metadata=RunMetadata.capture("test-run", EvalMode.OFFLINE),
+        results=[
+            _make_result("lc", ScenarioCategory.LONG_CONTEXT),
+            _make_result("fd", ScenarioCategory.FOLDING),
+            _make_result("mem", ScenarioCategory.MEMORY),
+            _make_result("comb", ScenarioCategory.COMBINED),
+        ],
+    )
+
+    metrics = compute_thesis2_score(summary)
+
+    assert set(metrics) == {
+        "score_total",
+        "pass_rate",
+        "long_context_pass_rate",
+        "folding_pass_rate",
+        "memory_pass_rate",
+        "combined_pass_rate",
+        "total_tokens",
+        "avg_execution_time",
+    }
+    assert metrics["pass_rate"] == 1.0
+    assert metrics["combined_pass_rate"] == 1.0
+
+
+def test_compute_thesis2_score_penalizes_failures() -> None:
+    strong = EvalRunSummary(
+        metadata=RunMetadata.capture("strong", EvalMode.OFFLINE),
+        results=[
+            _make_result("lc", ScenarioCategory.LONG_CONTEXT, Verdict.PASS),
+            _make_result("fd", ScenarioCategory.FOLDING, Verdict.PASS),
+            _make_result("mem", ScenarioCategory.MEMORY, Verdict.PASS),
+            _make_result("comb", ScenarioCategory.COMBINED, Verdict.PASS),
+        ],
+    )
+    weak = EvalRunSummary(
+        metadata=RunMetadata.capture("weak", EvalMode.OFFLINE),
+        results=[
+            _make_result("lc", ScenarioCategory.LONG_CONTEXT, Verdict.FAIL),
+            _make_result("fd", ScenarioCategory.FOLDING, Verdict.FAIL),
+            _make_result("mem", ScenarioCategory.MEMORY, Verdict.PASS),
+            _make_result("comb", ScenarioCategory.COMBINED, Verdict.FAIL),
+        ],
+    )
+
+    assert compute_thesis2_score(strong)["score_total"] > compute_thesis2_score(weak)["score_total"]
