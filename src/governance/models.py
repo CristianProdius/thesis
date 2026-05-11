@@ -36,6 +36,7 @@ class GovernanceState:
     query: str
     context_kind: str
     context_tokens: int
+    fold_token_budget: int
     fold_enabled: bool
     memory_enabled: bool
     recursion_enabled: bool

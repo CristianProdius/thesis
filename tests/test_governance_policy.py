@@ -22,6 +22,7 @@ def _make_state(**overrides) -> GovernanceState:
         query="Summarize the deployment target.",
         context_kind="text",
         context_tokens=800,
+        fold_token_budget=3000,
         fold_enabled=True,
         memory_enabled=True,
         recursion_enabled=True,
@@ -63,6 +64,24 @@ def test_policy_folds_context_when_token_pressure_is_high() -> None:
     selector = module.ReflectivePolicySelector()
 
     decision = selector.select(_make_state(context_tokens=3200, memory_enabled=False))
+
+    assert decision.primary_action.action_type is GovernanceActionType.DIRECT_ANSWER
+    assert [a.action_type for a in decision.supporting_actions] == [
+        GovernanceActionType.FOLD_CONTEXT
+    ]
+
+
+def test_policy_uses_request_specific_fold_budget_when_lower_than_default() -> None:
+    module = _load_governance_policy_module()
+    selector = module.ReflectivePolicySelector()
+
+    decision = selector.select(
+        _make_state(
+            context_tokens=1200,
+            fold_token_budget=1000,
+            memory_enabled=False,
+        )
+    )
 
     assert decision.primary_action.action_type is GovernanceActionType.DIRECT_ANSWER
     assert [a.action_type for a in decision.supporting_actions] == [

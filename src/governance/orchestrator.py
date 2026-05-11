@@ -91,6 +91,7 @@ class GovernanceOrchestrator:
             query=request.query,
             context_kind=self._context_kind(request.context),
             context_tokens=self._estimate_tokens(request.context),
+            fold_token_budget=request.max_tokens,
             fold_enabled=request.fold_enabled,
             memory_enabled=request.memory_enabled,
             recursion_enabled=True,

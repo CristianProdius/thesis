@@ -23,10 +23,11 @@ class ReflectivePolicySelector:
         supporting_actions: list[GovernanceAction] = []
         rejected_actions: list[str] = []
 
+        fold_threshold = max(1, min(self.fold_trigger_tokens, state.fold_token_budget))
         needs_memory = bool(
             state.memory_enabled and (state.has_user_scope or state.has_session_scope)
         )
-        needs_fold = bool(state.fold_enabled and state.context_tokens >= self.fold_trigger_tokens)
+        needs_fold = bool(state.fold_enabled and state.context_tokens >= fold_threshold)
         needs_recursion = self._needs_recursion(state)
 
         if needs_memory:
@@ -45,8 +46,11 @@ class ReflectivePolicySelector:
             supporting_actions.append(
                 GovernanceAction(
                     action_type=GovernanceActionType.FOLD_CONTEXT,
-                    rationale="Context token pressure exceeds the fold trigger.",
-                    parameters={"context_tokens": state.context_tokens},
+                    rationale="Context token pressure exceeds the active fold budget.",
+                    parameters={
+                        "context_tokens": state.context_tokens,
+                        "fold_threshold": fold_threshold,
+                    },
                 )
             )
         else:

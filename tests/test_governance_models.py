@@ -32,6 +32,7 @@ def test_governance_state_captures_control_relevant_runtime_facts() -> None:
         query="Explain the deployment target.",
         context_kind="text",
         context_tokens=2400,
+        fold_token_budget=1000,
         fold_enabled=True,
         memory_enabled=True,
         recursion_enabled=True,
@@ -43,6 +44,7 @@ def test_governance_state_captures_control_relevant_runtime_facts() -> None:
 
     assert state.request_id == "req-1"
     assert state.context_tokens == 2400
+    assert state.fold_token_budget == 1000
     assert state.fold_enabled is True
     assert state.memory_enabled is True
     assert state.recursion_enabled is True
