@@ -66,6 +66,22 @@ class QueryRequest(BaseModel):
         default=True,
         description="Enable memory retrieval and storage"
     )
+    governance_enabled: bool = Field(
+        default=True,
+        description="Enable governance orchestration for typed control decisions"
+    )
+    typed_control_enabled: bool = Field(
+        default=True,
+        description="Enable typed control action selection"
+    )
+    reflective_policy_enabled: bool = Field(
+        default=True,
+        description="Enable reflective policy selection"
+    )
+    governance_policy: str = Field(
+        default="reflective-rule-v1",
+        description="Governance policy identifier"
+    )
 
 
 class FoldingStats(BaseModel):
@@ -94,6 +110,23 @@ class MemoryStats(BaseModel):
     memory_context_tokens: int = Field(default=0, description="Tokens used for memory context")
 
 
+class GovernanceActionTrace(BaseModel):
+    """Typed governance action record exposed in public responses."""
+
+    action_type: str = Field(description="Typed governance action identifier")
+    rationale: str = Field(description="Reason this action was selected")
+    parameters: dict[str, Any] = Field(default_factory=dict, description="Typed action parameters")
+
+
+class GovernanceTraceResponse(BaseModel):
+    """Governance trace exposed in query responses."""
+
+    policy_name: str = Field(description="Governance policy label")
+    actions: list[GovernanceActionTrace] = Field(description="Ordered governance actions")
+    stage_transitions: list[str] = Field(description="Observed governance stage transitions")
+    rationale: str = Field(description="High-level governance rationale")
+
+
 class QueryResponse(BaseModel):
     """Response schema for RLM query."""
 
@@ -107,6 +140,10 @@ class QueryResponse(BaseModel):
     memory: MemoryStats | None = Field(
         default=None,
         description="Memory statistics (if memory enabled)"
+    )
+    governance: GovernanceTraceResponse | None = Field(
+        default=None,
+        description="Governance trace for typed control and reflective policy decisions"
     )
 
 

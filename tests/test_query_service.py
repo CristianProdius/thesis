@@ -224,6 +224,53 @@ async def test_query_service_uses_memory_service_boundary_before_and_after_execu
 
 
 @pytest.mark.asyncio
+async def test_query_service_exposes_governance_trace_for_prepared_execution():
+    """Governance should explicitly prepare the request/context and expose a trace."""
+    module = _load_query_service_module()
+    governance_module = importlib.import_module("src.governance.orchestrator")
+
+    class StubExecutor:
+        def __init__(self) -> None:
+            self.calls: list[dict[str, object]] = []
+
+        async def execute(self, request: QueryRequest, context):
+            self.calls.append({"request": request, "context": context})
+            return module.QueryExecutionResult(
+                result="Use Parquet for PROD-WEST-3.",
+                execution_time=0.3,
+                usage={
+                    "openai/gpt-4o-mini": module.ModelUsage(
+                        total_calls=2,
+                        total_input_tokens=24,
+                        total_output_tokens=9,
+                    )
+                },
+            )
+
+    memory_service = StubMemoryService()
+    executor = StubExecutor()
+    service = module.QueryService(
+        executor=executor,
+        memory_service=memory_service,
+        governance_orchestrator=governance_module.GovernanceOrchestrator(),
+    )
+    request = QueryRequest(
+        context="The deployment target is PROD-WEST-3.",
+        query="What is the preferred output format for this deployment summary?",
+        model="gpt-4o-mini",
+        memory_enabled=True,
+        user_id="user-123",
+    )
+
+    response = await service.execute(request)
+
+    assert "Remembered preference" in executor.calls[0]["context"]
+    assert response.governance is not None
+    assert response.governance.policy_name == "reflective-rule-v1"
+    assert response.governance.actions[0].action_type == "retrieve_memory"
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("memory_enabled", "user_id", "session_id"),
     [

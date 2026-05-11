@@ -179,6 +179,14 @@ class TestBaselineScenarioExecution:
             assert d["verdict"] == "pass"
             assert d["mode"] == "offline"
 
+    async def test_baseline_trace_includes_governance_decisions(self) -> None:
+        runner = ScenarioRunner()
+        result = await runner.run(build_baseline_inputs()[2])
+
+        assert "Governance policy:" in "\n".join(result.trace.steps)
+        assert any(step.startswith("Governance actions:") for step in result.trace.steps)
+        assert any(step.startswith("Governance stages:") for step in result.trace.steps)
+
 
 # -----------------------------------------------------------------------
 # Scenario runner — long-context needle scenarios

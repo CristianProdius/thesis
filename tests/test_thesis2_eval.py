@@ -18,6 +18,7 @@ from benchmarks.eval_models import (
 from benchmarks.thesis2_eval import (
     THESIS2_CORE_SCENARIO_IDS,
     _collect_thesis2_inputs,
+    append_governance_trace_steps,
     compute_thesis2_score,
     LiveThesisRunner,
     validate_live_response_integrity,
@@ -179,3 +180,25 @@ def test_compute_thesis2_score_rejects_invalid_live_runs() -> None:
     metrics = compute_thesis2_score(summary)
 
     assert metrics["score_total"] == 0.0
+
+
+def test_append_governance_trace_steps_records_policy_actions_and_stages() -> None:
+    trace_steps = ["Scenario: Governance trace"]
+    governance = SimpleNamespace(
+        policy_name="reflective-rule-v1",
+        actions=[
+            SimpleNamespace(action_type="retrieve_memory", rationale="Need preference memory."),
+            SimpleNamespace(action_type="recurse", rationale="Query is multi-hop."),
+        ],
+        stage_transitions=["initial", "memory_augmented", "recursive", "completed"],
+        rationale="Retrieve scoped memory, then recurse.",
+    )
+
+    append_governance_trace_steps(trace_steps, governance)
+
+    assert trace_steps[-4:] == [
+        "Governance policy: reflective-rule-v1",
+        "Governance actions: retrieve_memory -> recurse",
+        "Governance stages: initial -> memory_augmented -> recursive -> completed",
+        "Governance rationale: Retrieve scoped memory, then recurse.",
+    ]

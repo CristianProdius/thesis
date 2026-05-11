@@ -13,11 +13,15 @@ from src.services.memory_service import (
 )
 from src.api.schemas import (
     FoldingStats,
+    GovernanceActionTrace,
+    GovernanceTraceResponse,
     MemoryStats,
     QueryRequest,
     QueryResponse,
     UsageStats,
 )
+from src.governance.orchestrator import GovernanceOrchestrator
+from src.governance.models import GovernanceTrace
 
 
 @dataclass(slots=True)
@@ -44,6 +48,7 @@ class QueryExecutionResult:
     execution_time: float
     usage: dict[str, ModelUsage]
     folding: FoldingStats | None = None
+    governance: GovernanceTrace | None = None
 
 
 class QueryExecutor(Protocol):
@@ -74,30 +79,30 @@ class QueryService:
         memory_manager_factory: Callable[[], Any] | None = None,
         memory_service: MemoryServiceProtocol | None = None,
         memory_service_factory: Callable[[], MemoryServiceProtocol | None] | None = None,
+        governance_orchestrator: GovernanceOrchestrator | None = None,
     ) -> None:
         self.executor = executor
         self.memory_manager = memory_manager
         self.memory_manager_factory = memory_manager_factory
         self.memory_service = memory_service
         self.memory_service_factory = memory_service_factory
+        self.governance_orchestrator = governance_orchestrator or GovernanceOrchestrator()
 
     async def execute(self, request: QueryRequest) -> QueryResponse:
         """Run a query through the canonical execution path."""
-        retrieved_memory = RetrievedMemoryContext(context="", memories_retrieved=0)
-
-        if self._should_use_memory(request):
-            retrieved_memory = self._retrieve_memory_context(request)
-
-        context = self._merge_memory_context(request.context, retrieved_memory.context)
-        execution = await self.executor.execute(request, context)
+        prepared = self.governance_orchestrator.prepare(
+            request,
+            memory_service=self._get_memory_service(),
+        )
+        execution = await self.executor.execute(prepared.request, prepared.context)
 
         memory_stats = None
-        if self._should_use_memory(request):
-            stored_memory = self._store_interaction(request, execution.result)
+        if self._should_use_memory(prepared.request):
+            stored_memory = self._store_interaction(prepared.request, execution.result)
             memory_stats = MemoryStats(
-                memories_retrieved=retrieved_memory.memories_retrieved,
+                memories_retrieved=prepared.memory.memories_retrieved,
                 memories_added=stored_memory.memories_added,
-                memory_context_tokens=retrieved_memory.memory_context_tokens,
+                memory_context_tokens=prepared.memory.memory_context_tokens,
             )
 
         return QueryResponse(
@@ -110,6 +115,9 @@ class QueryService:
             ),
             folding=execution.folding,
             memory=memory_stats,
+            governance=self._to_governance_response(
+                execution.governance or prepared.trace
+            ),
         )
 
     def _should_use_memory(self, request: QueryRequest) -> bool:
@@ -170,3 +178,23 @@ class QueryService:
         if isinstance(context, list):
             return [{"role": "system", "content": memory_context}] + context
         return context
+
+    def _to_governance_response(
+        self,
+        trace: GovernanceTrace | None,
+    ) -> GovernanceTraceResponse | None:
+        if trace is None:
+            return None
+        return GovernanceTraceResponse(
+            policy_name=trace.policy_name,
+            actions=[
+                GovernanceActionTrace(
+                    action_type=action.action_type.value,
+                    rationale=action.rationale,
+                    parameters=action.parameters,
+                )
+                for action in trace.actions
+            ],
+            stage_transitions=trace.stage_transitions,
+            rationale=trace.rationale,
+        )

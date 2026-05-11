@@ -36,6 +36,7 @@ from benchmarks.eval_runner import (
     run_evaluation,
     write_artifacts,
 )
+from benchmarks.governance_trace import append_governance_trace_steps
 from benchmarks.report_tables import export_all_tables
 from benchmarks.scenarios import ScenarioInput
 from benchmarks.scenarios import build_all_inputs
@@ -390,6 +391,8 @@ class LiveThesisRunner:
                         scope=scope,
                     )
                     trace_steps.append("Memory stats captured from live execution")
+
+                append_governance_trace_steps(trace_steps, response.governance)
 
                 results.append(
                     EvalResult(

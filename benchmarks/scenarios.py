@@ -24,6 +24,7 @@ from benchmarks.eval_models import (
     Verdict,
 )
 from benchmarks.fakes import FakeMemoryService, FakeQueryExecutor
+from benchmarks.governance_trace import append_governance_trace_steps
 from src.api.schemas import FoldingStats, QueryRequest
 from src.services.query_service import QueryService
 
@@ -267,6 +268,8 @@ class ScenarioRunner:
                 )
             else:
                 trace_steps.append("No memory stats emitted")
+
+            append_governance_trace_steps(trace_steps, response.governance)
 
             result = EvalResult(
                 scenario=scenario_input.scenario,

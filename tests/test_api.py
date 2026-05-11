@@ -5,7 +5,14 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from src.api.dependencies import get_query_service
-from src.api.schemas import MemoryStats, QueryRequest, QueryResponse, UsageStats
+from src.api.schemas import (
+    GovernanceActionTrace,
+    GovernanceTraceResponse,
+    MemoryStats,
+    QueryRequest,
+    QueryResponse,
+    UsageStats,
+)
 from src.main import app
 from src.query import RoutingQueryExecutor
 from src.services import ModelUsage, QueryExecutionResult, QueryService
@@ -36,6 +43,18 @@ class StubQueryService:
                 memories_retrieved=1,
                 memories_added=1,
                 memory_context_tokens=7,
+            ),
+            governance=GovernanceTraceResponse(
+                policy_name="reflective-rule-v1",
+                actions=[
+                    GovernanceActionTrace(
+                        action_type="retrieve_memory",
+                        rationale="Scoped memory retrieval selected.",
+                        parameters={"scope": "user"},
+                    )
+                ],
+                stage_transitions=["initial", "memory_augmented", "completed"],
+                rationale="Retrieve memory before answering directly.",
             ),
         )
 
@@ -135,6 +154,18 @@ def test_query_endpoint_returns_deterministic_success_response():
             "memories_retrieved": 1,
             "memories_added": 1,
             "memory_context_tokens": 7,
+        },
+        "governance": {
+            "policy_name": "reflective-rule-v1",
+            "actions": [
+                {
+                    "action_type": "retrieve_memory",
+                    "rationale": "Scoped memory retrieval selected.",
+                    "parameters": {"scope": "user"},
+                }
+            ],
+            "stage_transitions": ["initial", "memory_augmented", "completed"],
+            "rationale": "Retrieve memory before answering directly.",
         },
     }
     assert len(stub_service.requests) == 1
