@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import importlib
 from types import SimpleNamespace
 
@@ -515,3 +516,49 @@ async def test_legacy_executor_requires_explicit_vllm_base_url():
 
     with pytest.raises(ValueError, match="VLLM_BASE_URL must be set for legacy vllm routing"):
         await executor.execute(request, request.context)
+
+
+@pytest.mark.asyncio
+async def test_legacy_executor_offloads_legacy_completion_for_folding():
+    """Legacy folding should remain callable from the async service path."""
+    module = _load_query_module()
+
+    class StubRlmInstance:
+        def __init__(self, **kwargs) -> None:
+            self.kwargs = kwargs
+
+        def completion(self, prompt, root_prompt):
+            async def _fold_stub() -> None:
+                return None
+
+            asyncio.run(_fold_stub())
+            return SimpleNamespace(
+                response="legacy-answer",
+                execution_time=0.1,
+                usage_summary=SimpleNamespace(
+                    model_usage_summaries={
+                        "gpt-4o-mini": SimpleNamespace(
+                            total_calls=1,
+                            total_input_tokens=5,
+                            total_output_tokens=2,
+                        )
+                    }
+                ),
+            )
+
+        def get_folding_stats(self):
+            return None
+
+    executor = module.LegacyRlmQueryExecutor(
+        rlm_factory=lambda **kwargs: StubRlmInstance(**kwargs),
+    )
+    request = QueryRequest(
+        context="context",
+        query="query",
+        fold_enabled=True,
+        max_tokens=2048,
+    )
+
+    result = await executor.execute(request, request.context)
+
+    assert result.result == "legacy-answer"

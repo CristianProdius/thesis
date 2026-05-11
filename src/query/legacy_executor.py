@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any, Callable
 
 from src.api.schemas import FoldingStats, QueryRequest
@@ -55,7 +56,14 @@ class LegacyRlmQueryExecutor:
             verbose=request.verbose,
         )
 
-        result = rlm.completion(prompt=context, root_prompt=request.query)
+        # The legacy RLM path uses synchronous completion internals that may
+        # call asyncio.run() during folding. Offload it to a worker thread so
+        # the async service path can invoke folding safely.
+        result = await asyncio.to_thread(
+            rlm.completion,
+            prompt=context,
+            root_prompt=request.query,
+        )
 
         usage = {
             model_name: ModelUsage(

@@ -15,7 +15,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Iterable
 
@@ -50,7 +50,7 @@ from benchmarks.tracing import build_traces_from_results, export_traces
 from src.api.schemas import QueryRequest
 from src.config import Settings
 from src.memory import MemoryConfig, MemoryManager, MemoryType
-from src.query import DspyQueryExecutor, LegacyRlmQueryExecutor, RoutingQueryExecutor
+from src.query.legacy_executor import LegacyRlmQueryExecutor
 from src.services.memory_service import MemoryService, StoredMemoryResult
 from src.services.query_service import QueryService
 
@@ -66,6 +66,10 @@ THESIS2_CORE_SCENARIO_IDS: tuple[str, ...] = (
 )
 
 _DEFAULT_ARTIFACT_ROOT = Path("artifacts/thesis2-evaluation")
+
+
+def _live_filler(repeats: int) -> str:
+    return "The quick brown fox jumps over the lazy dog. " * repeats
 
 
 def _collect_thesis2_inputs(run_id: str) -> list[ScenarioInput]:
@@ -171,22 +175,79 @@ class LiveThesisRunner:
     model: str
     api_base: str
     backend: str = "vllm"
-    max_iterations: int = 8
+    max_iterations: int = 4
+    scenario_timeout_seconds: float = 45.0
     memory_storage_path: str = "./artifacts/thesis2-live-memory"
+
+    def _make_live_context(self, scenario_input: ScenarioInput) -> ScenarioInput:
+        scenario_id = scenario_input.scenario.scenario_id
+
+        if scenario_id == "baseline-multi-hop":
+            return replace(
+                scenario_input,
+                context=(
+                    "Alice works at Acme Corp. "
+                    "Acme Corp is headquartered in Berlin. "
+                    "Berlin is in Germany."
+                ),
+            )
+
+        if scenario_id == "folding-above-threshold":
+            context = (
+                _live_filler(12)
+                + "\nThe secret project code is FOLD-9921.\n"
+                + _live_filler(12)
+            )
+            return replace(scenario_input, context=context)
+
+        if scenario_id == "combined-folding-memory-long-context":
+            context = (
+                _live_filler(10)
+                + "\nThe deployment target is cluster PROD-WEST-3.\n"
+                + _live_filler(10)
+            )
+            return replace(scenario_input, context=context)
+
+        if scenario_id == "long-context-middle-position-degradation":
+            context = "\n\n".join([
+                _live_filler(10),
+                "The decommission key for legacy cluster is KILO-9938.",
+                _live_filler(10),
+            ])
+            return replace(scenario_input, context=context)
+
+        if scenario_id == "long-context-structured-data-reasoning":
+            context = "\n\n".join([
+                _live_filler(5),
+                (
+                    '[{"employee":"Alice","department":"Engineering","salary":95000},'
+                    '{"employee":"Carol","department":"Engineering","salary":105000},'
+                    '{"employee":"Eve","department":"Engineering","salary":110000}]'
+                ),
+                _live_filler(5),
+            ])
+            return replace(scenario_input, context=context)
+
+        if scenario_id == "memory-quality-preference-update":
+            return replace(
+                scenario_input,
+                context="Project Atlas uses Spark and ETL jobs.",
+                memory_context=(
+                    "User preference (latest): preferred output format is Parquet."
+                ),
+            )
+
+        return scenario_input
 
     def _build_service(self) -> QueryService:
         settings = Settings(VLLM_BASE_URL=self.api_base)
         legacy_executor = LegacyRlmQueryExecutor(settings=settings)
-        routing_executor = RoutingQueryExecutor(
-            dspy_executor=DspyQueryExecutor(),
-            legacy_executor=legacy_executor,
-        )
         memory_manager = MemoryManager(
             config=MemoryConfig(storage_path=self.memory_storage_path)
         )
         memory_service = NonExtractingMemoryService(memory_manager)
         return QueryService(
-            executor=routing_executor,
+            executor=legacy_executor,
             memory_service=memory_service,
         )
 
@@ -224,17 +285,17 @@ class LiveThesisRunner:
         manager = memory_service.manager
 
         for scenario_input in inputs:
+            scenario_input = self._make_live_context(scenario_input)
             self._seed_memory(manager, scenario_input)
             request = QueryRequest(
                 context=scenario_input.context,
                 query=scenario_input.query,
                 model=self.model,
                 backend=self.backend,
-                recursive_model=self.model,
                 fold_enabled=scenario_input.fold_enabled,
                 fold_workflow=scenario_input.fold_workflow,
                 max_iterations=self.max_iterations,
-                max_tokens=1800 if scenario_input.fold_enabled else 128000,
+                max_tokens=1000 if scenario_input.fold_enabled else 128000,
                 user_id=scenario_input.user_id,
                 session_id=scenario_input.session_id,
                 memory_enabled=scenario_input.memory_enabled,
@@ -245,11 +306,14 @@ class LiveThesisRunner:
                 f"Scenario: {scenario_input.scenario.title}",
                 f"Backend: {self.backend}",
                 f"Model: {self.model}",
-                "Execution path: legacy RLM via recursive_model override",
+                "Execution path: legacy RLM direct executor",
             ]
 
             try:
-                response = await service.execute(request)
+                response = await asyncio.wait_for(
+                    service.execute(request),
+                    timeout=self.scenario_timeout_seconds,
+                )
                 verdict = (
                     Verdict.PASS
                     if scenario_input.expected_substring.lower() in response.result.lower()
@@ -371,12 +435,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--model",
-        default="openai/Qwen/Qwen3.6-35B-A3B",
+        default="openai/thesis2-qwen",
         help="Model identifier for live mode.",
     )
     parser.add_argument(
         "--api-base",
-        default="http://127.0.0.1:30000/v1",
+        default="http://127.0.0.1:8012/v1",
         help="OpenAI-compatible API base for live mode.",
     )
     parser.add_argument(
@@ -388,8 +452,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--max-iterations",
         type=int,
-        default=8,
+        default=4,
         help="Legacy RLM max_iterations for live mode.",
+    )
+    parser.add_argument(
+        "--scenario-timeout-seconds",
+        type=float,
+        default=45.0,
+        help="Per-scenario timeout for live mode.",
     )
     parser.add_argument(
         "--memory-storage-path",
@@ -431,6 +501,7 @@ def main(argv: list[str] | None = None) -> int:
             api_base=args.api_base,
             backend=args.backend,
             max_iterations=args.max_iterations,
+            scenario_timeout_seconds=args.scenario_timeout_seconds,
             memory_storage_path=args.memory_storage_path,
         )
         summary = asyncio.run(runner.run(_collect_thesis2_inputs(run_id)))

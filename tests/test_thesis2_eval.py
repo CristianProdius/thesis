@@ -17,6 +17,7 @@ from benchmarks.thesis2_eval import (
     THESIS2_CORE_SCENARIO_IDS,
     _collect_thesis2_inputs,
     compute_thesis2_score,
+    LiveThesisRunner,
 )
 
 
@@ -110,3 +111,31 @@ def test_compute_thesis2_score_penalizes_failures() -> None:
     )
 
     assert compute_thesis2_score(strong)["score_total"] > compute_thesis2_score(weak)["score_total"]
+
+
+def test_live_runner_adapts_contexts_for_small_window_models() -> None:
+    inputs = _collect_thesis2_inputs("test-run")
+    runner = LiveThesisRunner(
+        run_id="live-test",
+        model="openai/thesis2-qwen",
+        api_base="http://127.0.0.1:8012/v1",
+    )
+
+    adjusted = {
+        item.scenario.scenario_id: runner._make_live_context(item)
+        for item in inputs
+    }
+
+    assert adjusted["baseline-multi-hop"].context != next(
+        item.context for item in inputs if item.scenario.scenario_id == "baseline-multi-hop"
+    )
+    assert "Parquet" in adjusted["memory-quality-preference-update"].memory_context
+    assert len(str(adjusted["long-context-middle-position-degradation"].context)) < len(
+        str(
+            next(
+                item.context
+                for item in inputs
+                if item.scenario.scenario_id == "long-context-middle-position-degradation"
+            )
+        )
+    )
