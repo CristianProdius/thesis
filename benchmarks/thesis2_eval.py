@@ -96,6 +96,25 @@ def _usage_total_tokens(usage: UsageRecord) -> int:
     return total
 
 
+def validate_live_response_integrity(response: object) -> str | None:
+    """Reject shortcut responses that bypass real model execution."""
+    execution_time = getattr(response, "execution_time", 0.0)
+    usage = getattr(response, "usage", None)
+    model_usage = getattr(usage, "model_usage_summaries", None)
+
+    total_tokens = 0
+    if isinstance(model_usage, dict):
+        for stats in model_usage.values():
+            total_tokens += int(stats.get("total_input_tokens", 0))
+            total_tokens += int(stats.get("total_output_tokens", 0))
+
+    if execution_time <= 0:
+        return "Invalid live response: zero execution time."
+    if total_tokens <= 0:
+        return "Invalid live response: zero token usage."
+    return None
+
+
 def _pass_rate_for(results: Iterable[EvalResult], category: ScenarioCategory) -> float:
     scoped = [r for r in results if r.scenario.category == category]
     if not scoped:
@@ -128,6 +147,21 @@ def compute_thesis2_score(summary: EvalRunSummary) -> dict[str, float]:
         - token_penalty
         - time_penalty
     )
+
+    if summary.metadata.mode == EvalMode.LIVE:
+        invalid_live_results = [
+            r
+            for r in summary.results
+            if (
+                r.verdict == Verdict.PASS
+                and (
+                    _usage_total_tokens(r.usage) <= 0
+                    or r.execution_time <= 0
+                )
+            )
+        ]
+        if invalid_live_results:
+            score_total = 0.0
 
     return {
         "score_total": score_total,
@@ -314,6 +348,9 @@ class LiveThesisRunner:
                     service.execute(request),
                     timeout=self.scenario_timeout_seconds,
                 )
+                integrity_error = validate_live_response_integrity(response)
+                if integrity_error is not None:
+                    raise ValueError(integrity_error)
                 verdict = (
                     Verdict.PASS
                     if scenario_input.expected_substring.lower() in response.result.lower()

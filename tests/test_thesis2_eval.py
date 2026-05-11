@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 from benchmarks.eval_models import (
     EvalMode,
     EvalResult,
@@ -18,6 +20,7 @@ from benchmarks.thesis2_eval import (
     _collect_thesis2_inputs,
     compute_thesis2_score,
     LiveThesisRunner,
+    validate_live_response_integrity,
 )
 
 
@@ -139,3 +142,40 @@ def test_live_runner_adapts_contexts_for_small_window_models() -> None:
             )
         )
     )
+
+
+def test_validate_live_response_integrity_rejects_zero_usage_shortcuts() -> None:
+    response = SimpleNamespace(
+        execution_time=0.0,
+        usage=SimpleNamespace(model_usage_summaries={}),
+    )
+
+    reason = validate_live_response_integrity(response)
+
+    assert reason is not None
+    assert "zero" in reason.lower()
+
+
+def test_compute_thesis2_score_rejects_invalid_live_runs() -> None:
+    summary = EvalRunSummary(
+        metadata=RunMetadata.capture("live-invalid", EvalMode.LIVE),
+        results=[
+            EvalResult(
+                scenario=ScenarioDefinition(
+                    scenario_id="bad-live",
+                    title="bad-live",
+                    category=ScenarioCategory.FOLDING,
+                ),
+                run_id="live-invalid",
+                mode=EvalMode.LIVE,
+                verdict=Verdict.PASS,
+                execution_time=0.0,
+                usage=UsageRecord(model_usage={}),
+                trace=TraceSummary(steps=["shortcut"]),
+            )
+        ],
+    )
+
+    metrics = compute_thesis2_score(summary)
+
+    assert metrics["score_total"] == 0.0

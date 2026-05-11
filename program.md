@@ -36,6 +36,12 @@ Files you must not modify:
 - `tests/test_thesis2_eval.py`
 - `program.md`
 
+Forbidden strategies:
+- Do not add benchmark-specific shortcuts, regex extractors, hardcoded answers, or literal scenario detectors.
+- Do not special-case known scenario text, entities, memories, or JSON layouts from the evaluation set.
+- Do not bypass the model and return synthetic answers directly from the executor.
+- Any run with zero token usage or zero execution time is invalid and must be treated as a crash or discard.
+
 Loop:
 1. Read `program.md`, `benchmarks/thesis2_eval.py`, and the mutable files before editing.
 2. Establish the branch baseline first and log it to `results.tsv`.
@@ -48,6 +54,7 @@ Loop:
 5. Keep the commit only if `score_total` strictly improves.
 6. If a run crashes, times out, or regresses, log it and reset to the previous best commit.
 7. Continue autonomously until interrupted.
+8. Reject any change that improves score only by exploiting benchmark structure rather than improving genuine live execution.
 
 `results.tsv` schema:
 
