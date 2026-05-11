@@ -202,7 +202,7 @@ class RLM:
     async def _create_summary(self, messages: list[dict], lm_handler: LMHandler) -> str:
         """Use LLM to summarize the conversation history."""
         summary_prompt = self._get_summary_prompt()
-        prompt = messages + [{"role": "user", "content": summary_prompt}]
+        prompt = self._summary_messages(messages) + [{"role": "user", "content": summary_prompt}]
         response = lm_handler.completion(prompt)
 
         # Extract from <summary> tags
@@ -224,7 +224,7 @@ class RLM:
     def _create_summary_sync(self, messages: list[dict], lm_handler: LMHandler) -> str:
         """Synchronous version of summary creation."""
         summary_prompt = self._get_summary_prompt()
-        prompt = messages + [{"role": "user", "content": summary_prompt}]
+        prompt = self._summary_messages(messages) + [{"role": "user", "content": summary_prompt}]
         response = lm_handler.completion(prompt)
 
         matches = re.findall(r'<summary>(.*?)</summary>', response, re.DOTALL)
@@ -235,6 +235,10 @@ class RLM:
         if self.fold_config.workflow == "general":
             return COMPACT_FOLDING_SUMMARY_PROMPT
         return get_summary_prompt(self.fold_config.workflow)
+
+    def _summary_messages(self, messages: list[dict]) -> list[dict]:
+        """Drop static RLM instructions from folding summaries."""
+        return [message for message in messages if message.get("role") != "system"]
 
     def completion(
         self, prompt: str | dict[str, Any], root_prompt: str | None = None
